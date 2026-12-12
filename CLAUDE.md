@@ -9,3 +9,8 @@ When reporting to me:
 ## New repos
 - Create any new repo as a new top-level folder in `agent-foundry` (monorepo of many repos, `../agent-foundry`). Never a standalone repo.
 - All future work happens there.
+
+## Docs location
+- Every spec, design, plan and spike note goes in this repo's `docs/` (`docs/superpowers/specs/`, `docs/superpowers/plans/`). This repo is the control plane for everything built.
+- Never put them only in `agent-foundry` or a worktree. Implementation happens in a separate folder or worktree.
+- After implementation is done, copy the docs into the implementation folder too.
