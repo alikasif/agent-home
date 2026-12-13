@@ -65,7 +65,7 @@ Gmail --read-only--> local copy (SQLite + text search)
 - **Scam bills:** a first-time sender asking for money gets a visible warning.
 - **AI provider [call]:** OpenRouter (you already use it), with `data_collection: "deny"` and `zdr: true` on every call. Also set the account to "ZDR only", otherwise providers that keep data for abuse checks can still be used.
 - **Local app:** listens on `127.0.0.1` only, checks the Host header, and protects form posts from other sites.
-- **Storage:** data and tokens live in `~/.control-tower/`, outside any repo. Logs never contain mail text. The database is not encrypted by the app, so check that Windows device encryption is on.
+- **Storage:** data and tokens live in `~/.control-tower/`, outside any repo. Log files never contain mail text; the local activity page shows sender and subject. The database is not encrypted by the app, so check that Windows device encryption is on.
 
 ## Build choices [call]
 - New folder `agent-foundry/control-tower`. Python 3.13 with uv, FastAPI with server-rendered pages, SQLite with FTS5. No agent framework: the ask box is a small tool loop.
@@ -113,5 +113,9 @@ control-tower/
 - **Real use:** one week beside Gmail. Pass = no bill, deadline or waiting person missed, and sign-in still works on day 8.
 
 ## Next actions
-1. **You:** create a new Google Cloud project in Personal mode and enable the Gmail API (I'll give exact steps).
-2. **Me:** save the design, run the sign-in test, write the implementation plan for your review.
+1. **You:** do the setup steps in `docs/superpowers/plans/2026-12-13-control-tower.md` ("Before Task 1"), and review that plan.
+2. **Me:** build from the plan once you approve it, starting with the sign-in test.
+
+## Changes after approval (2026-12-13)
+- Bulk mail is no longer skipped by the rules, because bills are often sent as bulk mail. Forums are skipped instead.
+- Risk 1 and the sign-in test were updated after reading Google's Personal mode docs.
