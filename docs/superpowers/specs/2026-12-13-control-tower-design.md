@@ -12,7 +12,7 @@ Marks: **[you]** = you decided it. **[call]** = my proposal, change anything.
 
 ## Approval covers
 1. Writing this design to `docs/superpowers/specs/2026-12-13-control-tower-design.md` (on a branch, in `agent-home`).
-2. A throwaway sign-in test (see Risks, row 1).
+2. A sign-in test, now Task 1 of the plan because Google's docs settled the main doubt.
 3. Writing the task-by-task plan in `docs/superpowers/plans/`, which you review before any product code.
 
 ## Scope
@@ -36,7 +36,7 @@ Marks: **[you]** = you decided it. **[call]** = my proposal, change anything.
 ```
 Gmail --read-only--> local copy (SQLite + text search)
                          |
-                         +-> 1 rules: skip promos, social, bulk mail   (no AI)
+                         +-> 1 rules: skip promos, social, forums     (no AI)
                          +-> 2 triage: sender + subject + snippet      (cheap model)
                          +-> 3 extract: full text -> items             (better model)
                          |
@@ -102,7 +102,7 @@ control-tower/
 ## Risks
 | # | Risk | Action |
 |---|---|---|
-| 1 | Sign-in expiring every 7 days (Google's Testing mode) | Test first. Google documents a **Personal mode** for solo users that skips verification; it needs a **new** Cloud project, as existing apps can't switch. Not confirmed: that its tokens outlast 7 days with `gmail.readonly`. Fallbacks: unverified production app, then app password over IMAP (full access, so only our code would keep it read-only) |
+| 1 | Sign-in expiring every 7 days (Google's Testing mode) | Use Google's **Personal mode**: its docs say it is [not subject to the 7-day expiry](https://support.google.com/cloud/answer/15549945?hl=en) and needs no verification. It needs a **new** Cloud project. Still to confirm in real use on day 8. Fallback: app password over IMAP (full access, so only our code would keep it read-only) |
 | 2 | A missed bill destroys trust | Accuracy test below; skipped mail stays searchable and is listed in the log with the reason |
 | 3 | WhatsApp: official API looks business-only, unofficial libraries risk a ban | Outside this slice. Check Meta's own docs before planning it |
 
