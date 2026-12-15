@@ -17,8 +17,6 @@ Shared development guidelines for all repos. Follow these guidelines precisely.
      - run `pyrefly init` to start
      - run `pyrefly check` after every change and fix resultings errors
    - Public APIs must have docstrings
-   - Functions must be focused and small
-   - Follow existing patterns exactly
    - Line length: 88 chars maximum
 
 3. Testing Requirements
@@ -34,6 +32,16 @@ Shared development guidelines for all repos. Follow these guidelines precisely.
     - Constants in UPPER_SNAKE_CASE
     - Document with docstrings
     - Use f-strings for formatting
+
+## Code Quality Rules (always)
+
+- **No blanket error handling.** Don't wrap code in try/catch "just in case." Catch only errors you can handle meaningfully, and let the rest propagate.
+- **Respect the type system.** No `as any`, `as unknown as X`, non-null `!` or `# type: ignore` to silence errors. Fix the type instead. If a cast is truly needed, add a comment saying why.
+- **No speculative abstraction.** Don't add files, interfaces, factories, options or layers that the approved design doesn't need.
+- **Follow existing patterns.** Before adding a helper, search for an existing one. Match the naming, structure and error style of nearby code.
+- **Small functions, clear names.** A function does one thing. Names describe what, not how.
+- **No dead code.** Remove code you replace. No commented-out blocks.
+- **Tests test behaviour.** Test what a caller sees, not internal details. No tests that only assert mocks were called.
 
 ## Development Philosophy
 
@@ -66,16 +74,7 @@ Shared development guidelines for all repos. Follow these guidelines precisely.
 
 ## Project Structure
 
-Apply this whenever you propose a layout in a design or plan, and whenever you create code. Show the directory tree before listing any task or file. If the tree fails a rule below, regroup it before presenting.
-
-- **Group by responsibility.** No directory holds more than about 5 modules or mixes responsibilities. Split it into subpackages.
-- **Name for what it does.** `client/`, `sandbox/`, `billing/`. Never `utils/`, `helpers/`, `common/` or `misc/` as a dumping ground.
-- **src layout.** Entry points (`cli.py`, `main.py`) sit at the package top level and hold no logic.
-- **Tests mirror the source tree.** `src/pkg/sandbox/runtime.py` is tested in `tests/sandbox/test_runtime.py`.
-- **Every package has `__init__.py`.** Use absolute imports (`from pkg.sandbox.runtime import Runtime`).
-- **One-way dependencies.** State which package may import which, with no cycles, in the spec or plan. Only the entry point may import everything.
-- **One folder per variant.** Servers, providers and adapters each get a folder under a registry package, so adding one changes no core code.
-- **Tiny projects may stay flat.** A few modules with one responsibility do not need subpackages.
+Follow [`rules/project-structure.md`](../rules/project-structure.md) whenever you propose a layout or create code.
 
 Example (the MCP code-execution benchmark): `client/`, `codegen/`, `sandbox/`, `llm/`, `agents/`, `bench/`, `targets/<server>/`, plus `cli.py`.
 

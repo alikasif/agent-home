@@ -1,12 +1,16 @@
 # Agent Home
 
 Single source of truth for my agents, skills, rules and shared standards. Run agents from this repo. Based on Matt Pocock's Home Repo pattern: https://www.aihero.dev/the-home-repo-pattern
-`CLAUDE.md` points to this file and holds the reporting style and the new-repo rule. It is auto-loaded; this file is read on demand, so anything that must always apply goes in `CLAUDE.md`.
+`CLAUDE.md` points to this file and holds the reporting style, new-repo and docs-location rules. `.claude/rules/coding.md` holds long-term thinking, task sizing and the approval gates. Both are auto-loaded; this file is read on demand, so anything that must always apply goes in one of those two.
 
 ## Read first
+- Coding workflow (plans, slices, final report): `docs/coding-workflow.md`
 - Coding standards (all repos): `docs/coding-standards.md`
 - Agent team and orchestration workflow: `docs/orchestration.md`
 - Global rules: `rules/` (install to `~/.claude/rules` with `scripts/install-rules.ps1`)
+
+## Shared coding standards
+`agent-foundry` carries committed copies of `.claude/rules/coding.md`, `docs/coding-workflow.md`, `docs/coding-standards.md` and `rules/project-structure.md`. Edit them here only, then run `scripts/sync-standards.ps1` and commit the result in `agent-foundry`.
 
 ## Fork setup
 1. Clone this repo and open it in Claude Code. Trust the folder when asked.
