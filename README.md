@@ -12,6 +12,7 @@ This repo is an implementation of the **Home Repo pattern** described by Matt Po
 | `.claude/skills/` | `model-router`, `pr-reviewer`, `token-budget`, `token-dashboard`, `secrets-detection`, `context-audit`, `context-trim` |
 | `.claude/agent-memory/` | Working-style memory shared by the agents |
 | `.claude/settings.json` | Enables the `superpowers` and `mattpocock-skills` plugins and pre-allows the `pr-reviewer` commands |
+| `.claude/rules/` | Coding rules that load in every session of this repo |
 | `rules/` | Global rules, installed to `~/.claude/rules` |
 | `docs/` | `coding-workflow.md`, `coding-standards.md` and `orchestration.md` |
 

@@ -1,8 +1,9 @@
 # Coding Workflow
 
-How to plan, build and report medium and large coding tasks. Task sizes and the approval gates are in [`CLAUDE.md`](../CLAUDE.md); code rules are in [`coding-standards.md`](coding-standards.md). Every plan must contain the sections below that match the task's size.
+How to plan, build and report medium and large coding tasks. Task sizes and the approval gates are in [`.claude/rules/coding.md`](../.claude/rules/coding.md); code rules are in [`coding-standards.md`](coding-standards.md). Every plan must contain the sections below that match the task's size.
 
 ## Where plans are saved
+These paths are in the `agent-home` repo, never only in the implementation repo. From a sibling repo such as `agent-foundry`, that is `../agent-home/docs/superpowers/`.
 - Product brief, architecture and UI mockups go in `docs/superpowers/specs/YYYY-MM-DD-<feature>-design.md`, with mockups next to it (`docs/superpowers/specs/YYYY-MM-DD-<feature>/`).
 - Program design and the slice plan go in `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`, with the same date as its spec.
 - Save the file, give me its path and a bullet summary, then stop for approval. Never leave a plan only in chat.
