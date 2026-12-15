@@ -1,9 +1,10 @@
 # Agent Home
 
 Single source of truth for my agents, skills, rules and shared standards. Run agents from this repo. Based on Matt Pocock's Home Repo pattern: https://www.aihero.dev/the-home-repo-pattern
-`CLAUDE.md` points to this file and holds the reporting style and the new-repo rule. It is auto-loaded; this file is read on demand, so anything that must always apply goes in `CLAUDE.md`.
+`CLAUDE.md` points to this file and holds the reporting style, new-repo and docs-location rules, task sizing and the approval gates. It is auto-loaded; this file is read on demand, so anything that must always apply goes in `CLAUDE.md`.
 
 ## Read first
+- Coding workflow (plans, slices, final report): `docs/coding-workflow.md`
 - Coding standards (all repos): `docs/coding-standards.md`
 - Agent team and orchestration workflow: `docs/orchestration.md`
 - Global rules: `rules/` (install to `~/.claude/rules` with `scripts/install-rules.ps1`)

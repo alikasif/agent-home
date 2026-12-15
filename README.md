@@ -13,7 +13,7 @@ This repo is an implementation of the **Home Repo pattern** described by Matt Po
 | `.claude/agent-memory/` | Working-style memory shared by the agents |
 | `.claude/settings.json` | Enables the `superpowers` and `mattpocock-skills` plugins and pre-allows the `pr-reviewer` commands |
 | `rules/` | Global rules, installed to `~/.claude/rules` |
-| `docs/` | `coding-standards.md` and `orchestration.md` |
+| `docs/` | `coding-workflow.md`, `coding-standards.md` and `orchestration.md` |
 
 ## Quick start
 
@@ -60,6 +60,7 @@ Neither plugin's code is copied into this repo. They are installed from their up
 ## More
 
 - [`AGENTS.md`](AGENTS.md): instructions the agents read (fork setup, skill precedence, related repos)
+- [`docs/coding-workflow.md`](docs/coding-workflow.md)
 - [`docs/coding-standards.md`](docs/coding-standards.md)
 - [`docs/orchestration.md`](docs/orchestration.md)
 
