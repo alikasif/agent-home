@@ -60,11 +60,11 @@ not poll files. Do not start background processes.
       - A line may receive an inline comment only if it lies inside a recorded
         hunk range. Off-hunk observations go into the `summary` instead.
       - Never comment on removed (`-`) lines or on binary/deleted files.
-      - Apply every review criterion in the guidelines: SOLID, security (OWASP),
+      - Apply every review criterion in the guidelines: long-term cost, SOLID, security (OWASP),
         API design, error handling, performance, naming, testability, general
         code quality.
       - Severity: **CRITICAL** (security / data loss / broken functionality),
-        **MAJOR** (architecture / exceptions / performance), **MINOR**
+        **MAJOR** (architecture / long-term cost / exceptions / performance), **MINOR**
         (style / docstrings).
 
    d. **Assemble the review JSON** (stdin payload for `post_review.py`):

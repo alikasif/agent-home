@@ -45,6 +45,19 @@ Post **one review per PR** — do not post multiple reviews in a single pass.
 - **Size**: Flag PRs over ~500 changed lines and suggest splitting into smaller units
 - **Breaking changes**: Note any API or schema changes that require coordinated deployment
 
+### Long-Term Cost
+
+Judge whether the change leaves the codebase easier or harder to change, not only whether it solves the problem at hand. Flag as MAJOR:
+
+- **Symptom fix:** a call site, caller or output is patched while the cause stays in another module
+- **Bolted-on case:** a new flag, special case or type check that the next similar change would have to extend
+- **Wrong owner:** logic added to a module that does not own that responsibility
+- **Copied logic:** a near-copy of existing code instead of reusing or moving it
+- **Leftovers:** replaced code, unused options or commented-out blocks left in place
+- **Undeclared debt:** a shortcut, TODO or workaround that the PR description does not mention, with its reason and the cost to undo it
+
+Name the likely next change that becomes harder, and suggest where the code should live. If the diff does not show enough to be sure, ask a question in the review summary instead of posting a finding.
+
 ### Code Quality & Best Practices
 
 **SOLID Principles:**
@@ -88,9 +101,9 @@ Post **one review per PR** — do not post multiple reviews in a single pass.
 - Shared constants/configs
 - Shared utilities extracted
 
-**Interface First:**
-- Protocols/ABCs (Python) or interfaces (Java) must be defined BEFORE implementation classes
-- Flag any services or repositories with no interface
+**No Speculative Abstraction:**
+- Flag an interface, factory, option or layer that has one implementation and no current need for a second
+- A test double or an external service behind the interface counts as a current need
 
 ### Backend-Specific Quality
 
@@ -149,7 +162,7 @@ Post **one review per PR** — do not post multiple reviews in a single pass.
 ## Severity Definitions
 
 - **CRITICAL**: Security vulnerabilities, data loss risks, broken functionality, missing authentication — must be fixed before approval
-- **MAJOR**: Architectural violations, missing interfaces, unhandled exceptions, performance problems, contract mismatches, missing public-API docstrings — should be fixed
+- **MAJOR**: Architectural violations, long-term cost problems, speculative abstraction, unhandled exceptions, performance problems, contract mismatches, missing public-API docstrings — should be fixed
 - **MINOR**: Style inconsistencies (beyond project standards), suboptimal patterns, missing docstrings on non-public methods — nice to fix
 
 ## Output Format
