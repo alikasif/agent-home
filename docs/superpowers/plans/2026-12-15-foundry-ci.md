@@ -1,11 +1,11 @@
 # agent-foundry CI checks
 
-**Status:** approved 2026-12-16, with one change: checks apply to a project from its next change, with no up-front cleanup. **Size:** medium (one workflow, no new services).
+**Status:** approved 2026-12-16, with one change: checks apply to a project from its next change, with no up-front cleanup. `mini-harness` goes first, at Kasif's suggestion. **Size:** medium (one workflow, no new services).
 
 **Goal:** a PR in `agent-foundry` that leaves a project it touches failing linting, formatting, types or tests can't be merged.
 
 **In scope:** one GitHub Actions workflow and one required check on `main`.
-**Out of scope:** changes to any existing project, design quality (the `pr-reviewer` long-term checks cover that), the standards drift check, and Docker and live tests.
+**Out of scope:** changes to any existing project except `mini-harness`, design quality (the `pr-reviewer` long-term checks cover that), the standards drift check, and Docker and live tests.
 
 ## From the next change
 
@@ -32,7 +32,7 @@ Measured on `origin/main` (`b5ed613`) on Windows, with API keys removed. CI uses
 All 12 lockfiles were up to date. Known first-touch work:
 - `self-improving-harness`, `harness-builder`: skip Docker and live tests by default through `addopts`.
 - `mcp-code-exec`: skip live tests by default through `addopts`.
-- `mini-harness`: switch from pyright to pyrefly, format one file, and add one commented suppression for LangGraph's `MessagesState`, which looks like a false alarm.
+- `mini-harness`: done in slice 1.
 - `shared-context`, `skillful_agent`, `claude_agent_sdk_poc`: add pyrefly, and fix lint and formatting. `shared-context` is the largest, with 37 files to format.
 - `tiny-transformer`: its lockfile includes 15 `nvidia` packages, so the Linux install may be slow.
 
@@ -56,7 +56,14 @@ pull_request
 ### File tree
 
 ```
-.github/workflows/checks.yml   NEW   the workflow above
+.github/workflows/checks.yml                  NEW       the workflow above
+mini-harness/pyproject.toml, uv.lock          MODIFIED  pyrefly replaces pyright
+mini-harness/src/mini_harness/agent/graph.py  MODIFIED  one commented pyrefly suppression
+mini-harness/src/mini_harness/cli.py          MODIFIED  drop a pyright suppression
+mini-harness/tests/junctions.py               NEW       one Windows junction helper, replaces six copies
+mini-harness/tests/{test_cli,model/test_openrouter,workspace/test_paths,sandbox/docker/test_container}.py  MODIFIED  use the helper, drop a pyright suppression
+mini-harness/README.md                        MODIFIED  check commands
+mini-harness/docs/2026-12-14-mini-harness.md  MODIFIED  ruff format only
 ```
 
 ### Interface: what a touched project must provide
@@ -93,10 +100,11 @@ Debt accepted: the first change to an old project may need a cleanup PR first
 
 ## Slices
 
-**Slice 1: the workflow.**
+**Slice 1: the workflow, proven on `mini-harness`.** Two stacked PRs: agent-foundry #25 (workflow) and #26 (`mini-harness`).
 - Verify the skip: the workflow's own PR touches no project, so `checks-passed` is green and `check` is skipped.
-- Verify it runs and can fail: a temporary draft PR on top of it touches `self-improving-harness` and adds a type error. `checks-passed` goes red. Then close that PR without merging.
+- Verify it runs and can fail: the first `mini-harness` commit is red, and the last one is green.
 - **Stop and show the diff.**
 
 **Slice 2: make it block.** Add `checks-passed` as a required check on `main`. This changes repo settings, so I ask again before doing it.
 - Verify: `gh api` lists `checks-passed` as required.
+- Done 2026-12-16. All other protection settings are unchanged.
