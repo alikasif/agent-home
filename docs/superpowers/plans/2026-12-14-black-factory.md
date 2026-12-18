@@ -1,7 +1,7 @@
 # black-factory: program design, build step 1 (ticket to merge)
 
 - **Size:** Large
-- **Status:** program design and slices approved 2026-12-15. Goose in its own container approved 2026-12-15. Slices 1, 2a and 2b merged (PR #1); slice 3 merged (PR #2); slice 4a merged (PR #3); slice 4b merged (PR #4); slice 5 merged (PRs #5 and #10)
+- **Status:** program design and slices approved 2026-12-15. Goose in its own container approved 2026-12-15. Slices 1, 2a and 2b merged (PR #1); slice 3 merged (PR #2); slice 4a merged (PR #3); slice 4b merged (PR #4); slice 5 merged (PRs #5 and #10); slice 6a merged (PR #12); slice 7 merged (PR #21); slice 8 merged (PR #22); slice 9 merged (PR #28)
 - **Spec:** `docs/superpowers/specs/2026-12-14-black-factory-design.md`
 - **Covers:** ticket to merge, including Karen. Deployment gets its own program design once this works
 - **Slices:** at the end of this file
@@ -43,7 +43,7 @@ black-factory/
     agents/           goose.py  coder.py  reviewer.py  karen.py  recipes/*.yaml
     rules/            change.py  limits.py  risks.py  endpoints.py
     gate/             rules_job.py  karen_job.py  go_ahead.py
-    runner/           work.py  loop.py  doctor.py
+    runner/           work.py  follow.py  loop.py  doctor.py
   tests/              mirrors src/black_factory/
 ```
 
@@ -433,23 +433,38 @@ After slices 1 to 3: stop and show the diff.
 - **Fix:** `checks.yml` also runs on `pull_request_target`, and the repo's Actions policy `only-workflows-from-main` allows no other trigger. **Any later workflow, such as the deployment one, must respect this**; allowing `push` or `pull_request` for any file reopens the hole.
 - GitHub blocks `pull_request_target` on public repos unless such a policy allows it.
 - Factory tests use a fixed copy of the sample app in `tests/fixtures/`.
-- To do in slice 6: remove the temporary `pull_request` trigger from `checks.yml`.
 
 ## Slice 6: Karen guards merges on GitHub (proof 3, part 2, ~150 lines)
 - **Builds:** `gate/karen_job.py`, Karen's job in `karen.yml`, report on the PR, network cut while she works.
 - **Verify:** real PRs: a correct change gets a go; a planted mistake is blocked and the report says why; a PR from a fork fails before any secret is used; her report appears on the PR.
 - **Needs from you:** Karen's OpenRouter key as a GitHub secret, set by you.
 
+**Split, 2026-12-16**
+- **6a, done:** Karen judges every `ticket/*` PR. On real PRs she approved a correct change (6 minutes) and blocked one with a wrong status code (2.5 minutes), naming the line. Not tested: a PR from a fork, which needs a second account.
+- **6b, open:** Karen on the owner's own PRs. Her sandbox has no Python, so she cannot test factory code and would reject every PR. Until then those PRs need the checks and the owner's click only.
+
 ## Slice 7: one ticket, issue to merge (~190 lines)
 - **Builds:** `github/` (gh, issues, pulls, runs), `repo/clone.py`, `runner/work.py`, `black-factory run --once`, issue form.
 - **Verify:** a real issue "add `GET /notes`" goes to merged and closed with no human step. A second issue without a done test is turned down with `needs-info`.
+
+**Result, 2026-12-16:** issue #19 "Add and list notes" was merged as PR #20 with no human step; a ticket without a done test was turned down; GitHub refused the factory token push access to `agent-home` and `agent-foundry`.
 
 ## Slice 8: second tries and waiting (~180 lines)
 - **Builds:** Karen's report back to the coder, `follow_until_closed`, keeping the branch up to date with `main`.
 - **Verify:** a ticket Karen rejects once is fixed and merged; a risky ticket waits for your click, survives a change on `main`, then merges.
 
+**Added while building**
+- `runner/follow.py` waits for a PR and keeps its branch up to date.
+- The coder only receives a report that the Karen workflow itself posted for that commit, because anyone can comment on a public PR.
+- **Live, 2026-12-17:** ticket #23 "Delete a note" merged as PR #24 after `main` moved while it waited.
+- If the coder changes nothing after a no, the ticket goes to the owner. Karen is never asked twice about the same code.
+
 ## Slice 9: always on and recoverable (~150 lines)
 - **Builds:** `runner/loop.py`, crash recovery, `black-factory run`, `doctor`, run log with cost.
 - **Verify:** stop the runner mid-ticket and restart: the ticket goes to `ready-for-human`. `doctor` reports a missing key, Docker not running, and a missing repo rule. Two issues in a row are both handled.
+
+**Result, 2026-12-17:** two tickets in a row handled; killed while the coder worked, the ticket went to the owner after a restart. `doctor` cannot check the Actions policy or Karen's key, because the factory's token may not read them.
+
+**Open from build step 1:** slice 6b (Karen on the owner's own PRs), a second try after a real no on GitHub, restarting while a PR is open, a PR from a fork.
 
 Then build step 1 is done. Deployment to Cloud Run gets its own program design and slices.
