@@ -22,6 +22,13 @@ Found while planning. The design has been updated to match.
 2. **No usable report means no second attempt.** There is nothing for the model to fix. You are told that the work was not checked.
 3. **Big and binary files are compared by size and time**, not content, so a large data file isn't read before and after every message.
 
+Decided while building (2026-12-18):
+
+4. **Her diff has a budget of 50,000 characters** (Kasif). Each diff that doesn't fit is only named, with "open it in your copy". Without a budget, one install or build folder could overflow her context and end the session.
+5. **If her copy is incomplete** (disk full, a locked file), she and you are told which files are missing, and she still judges (Kasif).
+6. **A blank answer counts as no answer**, a **report with no items** gets no second attempt, and **a second attempt that undoes every change** is reported as not checked.
+7. **Claims she can't check aren't points** (Kasif, after the trial). A general sentence in her prompt, then the trial is rerun. The plan allowed prompt changes only after a missed target, so this needed his OK.
+
 ## Global Constraints
 
 - She runs when files changed and the turn ended with an answer. Never otherwise.
@@ -79,7 +86,7 @@ tests/trial/{cases,score}.py   NEW       the trial set, run by hand with a real 
 README.md, docs/call-tree.md   MODIFIED
 ```
 
-**Dependencies:** `terminal -> karen -> codeact, agent, sandbox, router/choose (the Exchange type), workspace`. Nothing below knows about `karen`.
+**Dependencies:** `terminal -> karen -> codeact, agent, sandbox, router/choose (the Exchange type), tools/web_search (the SearchClient type), workspace`. Nothing below knows about `karen`.
 
 ## 3. Types and signatures
 
@@ -207,11 +214,11 @@ always: container and copy removed
 **`check_work`**
 ```
 for attempt 1, 2:
-  no changes             -> return
-  no answer              -> not_checked("the turn ended without an answer"); return
+  no changes             -> attempt 1: return; attempt 2: not_checked("the second attempt left every file as it was"); return
+  no answer (or blank)   -> not_checked("the turn ended without an answer"); return
   inspection = inspect(request, earlier, answer, changes since `before`)
   judged(inspection)
-  no report, or go, or attempt 2 -> return
+  no report, no items, go, or attempt 2 -> return
   sent_back(); send(findings(report))
 ```
 
