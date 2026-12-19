@@ -114,6 +114,20 @@ Rules for slices:
 - Each slice states how to verify it (curl command, browser steps or test name), and you run that check before moving on.
 - Keep each slice under about 200 lines of change so it can be reviewed.
 
+## Size and cost (every plan)
+
+End every plan, and every design that proposes a build, with a short **Size and cost** section:
+- **Lines of code:** estimated total, split into code and tests, per component.
+- **Total cost:** dollars to build and to test, with the assumptions (models, prices per 1M tokens, number of runs). Take prices from a current source, not from memory.
+- **Budget:** if I set a budget, show the total against it, say how the plan stays within it (caps, stop points), and flag any overrun before asking for approval.
+
+Example:
+```
+Lines: ~2,000 (code ~1,200, tests ~800): shared 250, 9 agents x 150, report 60
+Cost: build $0 (subscription); tests ~$10 (DeepSeek V4 Pro $0.435/$0.87 per 1M, 7 runs x 6 passes per SDK)
+Budget: $20 cap; key limit $19; stop and ask at $15
+```
+
 ## Deviation
 
 - If I change the design, update every affected part of the plan file so they stay consistent before you start coding.
