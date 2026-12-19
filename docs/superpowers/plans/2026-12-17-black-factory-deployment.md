@@ -1,7 +1,7 @@
 # black-factory: program design, build step 2 (deployment to Azure Container Apps)
 
 - **Size:** Large
-- **Status:** program design and slices approved 2026-12-17 for Google Cloud Run. 1a and 1b merged (PRs #29, #30), with the differences agreed the same day worked in below. **2026-12-18: changed by the owner** to Azure Container Apps, one copy `prod` and no click, from slice 2a on; approved 2026-12-18. 2a merged (PR #33). 2b merged (PR #34). 3 merged (PR #35); its first live release waits for a ticket that changes notes-api. Still to check: a PR closed without a merge
+- **Status:** program design and slices approved 2026-12-17 for Google Cloud Run. 1a and 1b merged (PRs #29, #30), with the differences agreed the same day worked in below. **2026-12-18: changed by the owner** to Azure Container Apps, one copy `prod` and no click, from slice 2a on; approved 2026-12-18. 2a merged (PR #33). 2b merged (PR #34). 3 merged (PR #35). 4a, 4b, 5 merged (PRs #36-#38). **Live 2026-12-19:** ticket #40 went from label to `prod` with no human step (PR #42; Deploy run 50490364972: stage, Karen 11 of 11 proven, switch, tidy, about 5 minutes); the image package did not need to be made public. Open: 6a, 6b. Still to check: a PR closed without a merge
 - **Spec:** `docs/superpowers/specs/2026-12-17-black-factory-deployment-design.md`
 - **Covers:** from a merged PR to `prod`
 - **Slices:** at the end of this file
@@ -25,6 +25,9 @@
 - **The commit is kept in the version's settings,** `RELEASE_COMMIT`; Azure's tags belong to the whole app.
 - **The host fetches a version's login itself** (`Target.login`); `stage` is not handed one.
 - **GitHub's image store is logged in to with one shell line** and the workflow's token, not an extra action. The image carries the repo as its source, so the package belongs to it.
+- **Built in 4b:** `stage` hands Karen's copies' addresses to `karen` as a job output; the tester has no rights at Azure to look them up. The owner's own PRs have no ticket; then she checks every endpoint against the spec.
+- **Built in 5:** `Target` also has `find_version`, `live_version`, `address`, `send_traffic` and `switch_off`; failures there are `HostError`. `is_older` lives in `deploy/shipment.py`, next to the other questions about main. Job `tidy` runs `deploy tidy` after every run that staged something.
+- **Found by the drill in 5:** a version that takes a request and never answers made the health check crash, and its wait could add up to 20 minutes. Now each ask waits at most 20 s and the whole check at most 4 minutes; no answer counts as not healthy.
 - **Runs take turns** (`concurrency`, one group for the whole workflow, never cancelling a running one). Two merges in a row would otherwise switch traffic in the wrong order. The "newer build already live" check stays as a second guard.
 - **Actions are pinned by commit,** as in the other workflows. New ones: `azure/login`, `docker/login-action`, `actions/upload-artifact`, `actions/download-artifact`.
 
@@ -212,7 +215,7 @@ def open_issue(repo: str, pull: int, failed: list[str], run_url: str) -> None: .
 # agents/karen.py
 class RunningBrief:
     spec: str; plan: str; openapi: str; goal: str; plan_item: str
-def inspect_running(brief: RunningBrief, call_app: Tool, model: str, key: str) -> KarenReport: ...
+def inspect_running(brief: RunningBrief, call_app: Tool, model: str, max_turns: int, key: str) -> KarenReport: ...  # 20 min a try
 
 # sandbox/tool_server.py and agents/goose.py
 type Tool = Callable[..., str]
@@ -364,6 +367,7 @@ Each slice is its own branch and PR. The owner approves each PR on GitHub. After
 - **Verify**
   - Tests: a path to another host, a redirect and a huge answer are handled; the login never appears in what she sees.
   - Trial on the PC against local containers: the correct app and at least 4 with planted mistakes, 2 runs each. Every mistake must be caught. Costs some OpenRouter credit; about $3.08 of the $5 limit was used at the last check.
+  - **Built:** the trial set got a fifth mistake, a text of only white space accepted. The planted endpoint nobody asked for is left out here: `openapi.json` does not list it, so no caller can find it. Karen's check before the merge, which reads the diff, still catches it.
 
 ### Slice 4b: Karen decides on each new version
 - `karen_check.py`, job `karen`, the rule against a second answer, also in `gate karen`.
