@@ -1,7 +1,7 @@
 # black-factory: program design, build step 2 (deployment to Azure Container Apps)
 
 - **Size:** Large
-- **Status:** program design and slices approved 2026-12-17 for Google Cloud Run. 1a and 1b merged (PRs #29, #30), with the differences agreed the same day worked in below. **2026-12-18: changed by the owner** to Azure Container Apps, one copy `prod` and no click, from slice 2a on; approved 2026-12-18. 2a merged (PR #33). 2b merged (PR #34). 3 merged (PR #35). 4a, 4b, 5 merged (PRs #36-#38). **Live 2026-12-19:** ticket #40 went from label to `prod` with no human step (PR #42; Deploy run 50490364972: stage, Karen 11 of 11 proven, switch, tidy, about 5 minutes); the image package did not need to be made public. Open: 6a, 6b. Still to check: a PR closed without a merge
+- **Status:** program design and slices approved 2026-12-17 for Google Cloud Run. 1a and 1b merged (PRs #29, #30), with the differences agreed the same day worked in below. **2026-12-18: changed by the owner** to Azure Container Apps, one copy `prod` and no click, from slice 2a on; approved 2026-12-18. 2a merged (PR #33). 2b merged (PR #34). 3 merged (PR #35). 4a, 4b, 5 merged (PRs #36-#38). **Live 2026-12-19:** ticket #40 went from label to `prod` with no human step (PR #42; Deploy run 50490364972: stage, Karen 11 of 11 proven, switch, tidy, about 5 minutes); the image package did not need to be made public. 6a built (PR #44). Also: a done test that fails the formatter is turned down at pickup (PR #43). 6b: these documents copied into black-factory/docs (PR #45). Still to check: a PR closed without a merge
 - **Spec:** `docs/superpowers/specs/2026-12-17-black-factory-deployment-design.md`
 - **Covers:** from a merged PR to `prod`
 - **Slices:** at the end of this file
