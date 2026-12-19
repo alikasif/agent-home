@@ -17,6 +17,11 @@
 **Code:** `agent-foundry/agent-sdk-compare/`, branch `feat/agent-sdk-compare`.
 
 ## Global Constraints
+- **Think long term: code is written once, read many times.** Repo hygiene is a requirement (spec §2).
+  - Typed models instead of dicts.
+  - Small single-purpose functions; no duplication.
+  - `agent-sdk-compare/ruff.toml` is the one lint config: E/W/F/I/B/UP/SIM/BLE, complexity ≤ 8, ≤ 5 args, ≤ 30 statements.
+  - Self-review each slice for readability before showing it; never loosen the lint config to get green.
 - **Tests = code checks only** (offline, free, no LLM calls, no assertions on agent behaviour):
   - shared unit tests
   - one smoke test per SDK: imports, `build_agent` returns a `RefundAgent`, the tools are registered (MCP is covered by the shared test)

@@ -13,7 +13,17 @@ The result has to be small enough to read:
 - one demo transcript per SDK showing it working end to end
 - one comparison table
 
-## 2. Goals, non-goals, anti-goals
+## 2. Principle: code is written once, read many times
+This repo exists to be read: people will open the 9 agent files to decide which SDK to use. Repo hygiene is therefore a goal, not a polish step, and follows the explicit "think long term" rule in `.claude/rules/coding.md`:
+- typed models, not string-keyed dicts
+- small functions with clear names and few parameters
+- no duplicated logic or paths, and one obvious home for each responsibility
+- comments only for the non-obvious why
+- one strict lint config enforces it: line length 88, complexity ≤ 8, ≤ 5 arguments, ≤ 30 statements per function, no blanket exception handling
+
+A feature that works but reads badly is not done.
+
+## 2a. Goals, non-goals, anti-goals
 **Goals**
 - The same refund-desk agent built in 9 SDKs, ~120–200 lines each, one file per SDK.
 - One shared demo script runs every SDK through the same 6 scenarios live (OpenRouter) and saves a transcript.
@@ -27,6 +37,7 @@ The result has to be small enough to read:
 - Passing by bypassing the SDK.
 - Unequal effort across SDKs.
 - Shared plumbing so heavy that it hides the SDK code.
+- Code that works but is hard to read, or hygiene left for "later".
 - Going over budget.
 
 ## 3. Contenders (9)
