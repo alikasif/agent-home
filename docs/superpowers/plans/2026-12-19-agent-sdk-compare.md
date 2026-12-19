@@ -17,9 +17,14 @@
 **Code:** `agent-foundry/agent-sdk-compare/`, branch `feat/agent-sdk-compare`.
 
 ## Global Constraints
+- **Think long term: code is written once, read many times.** Repo hygiene is a requirement (spec §2).
+  - Typed models instead of dicts.
+  - Small single-purpose functions; no duplication.
+  - `agent-sdk-compare/ruff.toml` is the one lint config: E/W/F/I/B/UP/SIM/BLE, complexity ≤ 8, ≤ 5 args, ≤ 30 statements.
+  - Self-review each slice for readability before showing it; never loosen the lint config to get green.
 - **Tests = code checks only** (offline, free, no LLM calls, no assertions on agent behaviour):
   - shared unit tests
-  - one smoke test per SDK: imports, `build_agent` returns a `RefundAgent`, the tools are registered, the MCP server connects
+  - one smoke test per SDK: imports, `build_agent` returns a `RefundAgent`, the tools are registered (MCP is covered by the shared test)
   - Behaviour is verified only by the live demo transcript.
   - This narrows the coding-standards test rule for this project, by Kasif's decision (2026-12-19).
   - Run `uv run pytest` + ruff + pyrefly before every commit.
@@ -29,7 +34,8 @@
   - `demo.py` refuses to start at **$15** spent; then stop and ask Kasif.
   - Debug with `--scenario <n>`, not full demos.
 - Models: 8 SDKs on `deepseek/deepseek-v4-pro` (swap `deepseek/deepseek-v4-flash`). Only `claude_agent_sdk` uses Claude: `anthropic/claude-sonnet-5.5` (swap `anthropic/claude-haiku-5.5`). Check the ids on openrouter.ai in Task 1.
-- Env (read only in `demo.py`): `OPENROUTER_API_KEY`.
+- Env: only `demo.py` reads `OPENROUTER_API_KEY` and passes it to `build_agent(..., api_key=...)`. Agent code reads no env vars.
+  - `claude_agent_sdk` hands it to the SDK's own options as `ANTHROPIC_BASE_URL=https://openrouter.ai/api`, `ANTHROPIC_AUTH_TOKEN=<key>` and `ANTHROPIC_API_KEY=""`.
 - Python `>=3.13`, uv only; ruff + pyrefly clean; line length 88; no `# type: ignore`, no blanket `try/except`.
 - One uv project per SDK; each depends on `refund-core` via `[tool.uv.sources] refund-core = { path = "../../shared", editable = true }`.
 - Feature names: `tools, mcp, multi_agent, structured_output, streaming, hitl, guardrails, persistence, memory, tracing, provider_swap, testing, deployment`. LOC markers are `# feature: <name>` … `# end feature`, not nested.
@@ -106,10 +112,13 @@ def read_spans(path: Path) -> list[dict[str, object]]
 OPERATION = "gen_ai.operation.name"; AGENT_NAME = "gen_ai.agent.name"
 
 # each sdks/<id>/agent.py
-def build_agent(state_dir: Path, model: str, trace_file: Path) -> RefundAgent
+def build_agent(state_dir: Path, model: str, trace_file: Path, api_key: str) -> RefundAgent
 
 # demo/demo.py
-# usage: demo.py --sdk <id> [--model <id>] [--scenario 1..6] [--auto-approve]
+# usage: demo.py --sdk <id> [--model <id>] [--scenario 1..6] [--interactive]
+MODELS: dict[str, tuple[str, str]]   # sdk -> (default, swap)
+# "claude_agent_sdk": ("anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5")
+# every other sdk:    ("deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-flash")
 ```
 
 ### Agent behaviour (every SDK)
@@ -127,7 +136,10 @@ memory: state_dir/memory/<customer_id>.json, loaded into the refund agent's prom
 main(sdk, model, scenarios):
   spent = sum(report/spend.jsonl); if spent >= 15: print budget stop, exit 1
   usage_before = GET openrouter /api/v1/key usage    # check the response shape at build time
-  for each scenario: fresh thread; print events live; on AwaitingApproval ask y/n (or --auto-approve)
+  model, swap = MODELS[sdk] (--model overrides the default)
+  for each scenario: own state dir report/demos/state/<sdk>/<n>/; fresh thread; print events live
+     on AwaitingApproval: scripted answer (scenario 2 rejects, the rest approve); --interactive asks y/n
+     scenario 6: scenario 1 on the swap model
      scenario 3: drop the agent, build_agent again on the same state_dir, then resume
      after each: print outcome, ledger rows, span counts by operation
   usage_after -> append {sdk, model, usd} to spend.jsonl
@@ -169,7 +181,7 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
   - Two agents (triage → refund) as two loops; OTel spans to `trace_file`.
   - Markers for all 11 runtime features.
 - [ ] **Step 2:** `tests/test_smoke.py` (no key, no model call):
-  - `test_builds_agent`: `build_agent(tmp, "deepseek/deepseek-v4-pro", tmp/"t.jsonl")` has `start` and `resume`
+  - `test_builds_agent`: `build_agent(tmp, "deepseek/deepseek-v4-pro", tmp/"t.jsonl", api_key="test")` has `start` and `resume`
   - `test_tools_registered`: tool names ⊇ `{get_order, refund_policy, remember_preference, issue_refund, decline_refund}`
   - Verify: pytest + ruff + pyrefly clean.
 - [ ] **Step 3:** Commit `feat(sdk-compare): baseline refund agent`.
@@ -177,7 +189,7 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
 ### Task 3: Demo runner + first live run
 **Files:** `demo/demo.py`
 - [ ] **Step 1:** Implement per the pseudocode.
-- [ ] **Step 2:** Live, one scenario at a time: `cd sdks/baseline_litellm && uv run python ../../demo/demo.py --sdk baseline_litellm --scenario 1`, then 2–5. Then `--scenario 6 --model deepseek/deepseek-v4-flash`. Expected spend < $1.
+- [ ] **Step 2:** Live, one scenario at a time: `cd sdks/baseline_litellm && uv run python ../../demo/demo.py --sdk baseline_litellm --scenario 1`, then 2–5. Then `--scenario 6` (runs on the swap model). Expected spend < $1.
 - [ ] **Step 3:** Full run → `report/demos/baseline_litellm.md`; check the Review Focus items in it; log friction in `NOTES.md`.
 - [ ] **Step 4:** Commit `feat(sdk-compare): live demo runner with spend guard`.
 - [ ] **STOP: show the diff, transcript and spend.**
@@ -187,7 +199,6 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
 ### Task 4: Matrix builder + baseline scorecard
 **Files:** `report/build_matrix.py`, `sdks/baseline_litellm/scorecard.toml`, `README.md`
 - `scorecard.toml`:
-  - `[run] model, swap_model` (optional)
   - `[features.<name>] works = true|false|"n/a", support = "native"|"partial"|"DIY", friction = 1..5, note = "..."`
 - `build_matrix.py` (stdlib only) reads the scorecards + LOC markers + `spend.jsonl` → `matrix.md`.
   - Cells like `✅ native·18·f2`, `❌`, `–`.

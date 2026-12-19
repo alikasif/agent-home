@@ -13,7 +13,17 @@ The result has to be small enough to read:
 - one demo transcript per SDK showing it working end to end
 - one comparison table
 
-## 2. Goals, non-goals, anti-goals
+## 2. Principle: code is written once, read many times
+This repo exists to be read: people will open the 9 agent files to decide which SDK to use. Repo hygiene is therefore a goal, not a polish step, and follows the explicit "think long term" rule in `.claude/rules/coding.md`:
+- typed models, not string-keyed dicts
+- small functions with clear names and few parameters
+- no duplicated logic or paths, and one obvious home for each responsibility
+- comments only for the non-obvious why
+- one strict lint config enforces it: line length 88, complexity ≤ 8, ≤ 5 arguments, ≤ 30 statements per function, no blanket exception handling
+
+A feature that works but reads badly is not done.
+
+## 2a. Goals, non-goals, anti-goals
 **Goals**
 - The same refund-desk agent built in 9 SDKs, ~120–200 lines each, one file per SDK.
 - One shared demo script runs every SDK through the same 6 scenarios live (OpenRouter) and saves a transcript.
@@ -27,6 +37,7 @@ The result has to be small enough to read:
 - Passing by bypassing the SDK.
 - Unequal effort across SDKs.
 - Shared plumbing so heavy that it hides the SDK code.
+- Code that works but is hard to read, or hygiene left for "later".
 - Going over budget.
 
 ## 3. Contenders (9)
@@ -48,7 +59,7 @@ Customer: *"Order A-17 arrived broken, I want my money back."*
 
 1. A **triage agent** finds the order (`get_order`) and hands off to a **refund agent**.
 2. The refund agent reads the policy from a **policy MCP server** and proposes a refund.
-3. A **human approves** it (a prompt in the demo) before `issue_refund` runs.
+3. A **human approves** it before `issue_refund` runs. Each demo scenario scripts the answer; `--interactive` asks y/n.
 4. The result is a typed `RefundDecision`.
 
 Along the way:
@@ -62,7 +73,7 @@ Mock data:
 - 2 policies, each with an id only MCP returns: `POL-DAMAGED`, `POL-CHANGE-OF-MIND`.
 
 ## 6. Demo scenarios and what each shows
-`demo.py --sdk <id>` runs these live and writes `report/demos/<id>.md`: every event, every outcome, the ledger after each scenario. Kasif reads it; the scorecard records what it showed.
+`demo.py --sdk <id>` runs these live, each scenario in its own state dir, and writes `report/demos/<id>.md`: every event, every outcome, the ledger after each scenario. Kasif reads it; the scorecard records what it showed.
 
 | # | Scenario | Features shown |
 |---|---|---|
@@ -90,11 +101,11 @@ agent-sdk-compare/
     tracing.py       JSONL span exporter + reader
   shared/tests/      code checks: orders, guardrails, MCP server, span exporter (~120 lines)
   demo/demo.py       shared runner for the 6 scenarios + spend guard (~120 lines)
-  sdks/<id>/         one uv project per SDK: agent.py (~120–200), tests/test_smoke.py (~20),
+  sdks/<id>/         one uv project per SDK: src/refund_<id>/agent.py (~120–200), tests/test_smoke.py (~20),
                      scorecard.toml, NOTES.md
   report/            build_matrix.py (~50) -> matrix.md; demos/<id>.md; spend.jsonl
 ```
-- Each SDK exposes `build_agent(state_dir, model, trace_file) -> RefundAgent` with:
+- Each SDK exposes `build_agent(state_dir, model, trace_file, api_key) -> RefundAgent` (the OpenRouter key is passed in; agent code reads no env vars) with:
   - `start(thread_id, request, on_event) -> Outcome`
   - `resume(thread_id, approved, on_event) -> Outcome`
 - The demo runs inside the SDK's venv: `cd sdks/<id> && uv run python ../../demo/demo.py --sdk <id>`.
@@ -102,7 +113,7 @@ agent-sdk-compare/
 
 ## 9. Budget ($20 total)
 - **Build:** Claude Code on the subscription = $0 extra (confirmed by Kasif 2026-12-19). Native execution.
-- **Run:** ~$13 expected. One scenario run ≈ 6 calls, ~24K input / ~3K output tokens; a full demo = ~7 runs. With no offline tests, debugging happens live: budget ~8 demo-equivalents per SDK.
+- **Run:** ~$13 expected. One scenario run ≈ 6 calls, ~24K input / ~3K output tokens; a full demo = ~7 runs. Offline tests only check the code runs, so behaviour debugging happens live: budget ~8 demo-equivalents per SDK.
 
 | | Per run | Per demo (7 runs) | Demos | Total |
 |---|---|---|---|---|
