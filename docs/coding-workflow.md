@@ -114,6 +114,24 @@ Rules for slices:
 - Each slice states how to verify it (curl command, browser steps or test name), and you run that check before moving on.
 - Keep each slice under about 200 lines of change so it can be reviewed.
 
+## Tech stack (every plan)
+
+Every plan, and every design that proposes a build, has a short **Tech stack** section. For each choice that is still open (language, framework, library, model, store, hosting), give:
+- **Options:** at most 3 real options, each with its main strength and its main cost.
+- **Recommendation:** one pick, and why it wins for this task (fit, simplicity, long-term cost, price), not in general.
+- Choices already fixed by me or by the repo (for example Python 3.13 and `uv`) are listed once as fixed, with no options.
+- Check facts about each option (features, limits, versions, prices) in current docs, not from memory.
+
+Example:
+```
+Fixed: Python 3.13, uv, pytest
+Agent framework:
+  A. LangGraph: explicit graph, good for step control; more boilerplate
+  B. Google ADK: built-in tool and session handling; heavier, less control over the loop
+  C. Plain SDK loop: smallest, no dependency; we write retries and state ourselves
+  Recommend A: the task needs explicit routing between modes, which LangGraph models directly
+```
+
 ## Size and cost (every plan)
 
 End every plan, and every design that proposes a build, with a short **Size and cost** section:
@@ -127,6 +145,14 @@ Lines: ~2,000 (code ~1,200, tests ~800): shared 250, 9 agents x 150, report 60
 Cost: build $0 (subscription); tests ~$10 (DeepSeek V4 Pro $0.435/$0.87 per 1M, 7 runs x 6 passes per SDK)
 Budget: $20 cap; key limit $19; stop and ask at $15
 ```
+
+### FinOps review (medium and large plans)
+
+Before the plan comes to me, run `/finops-review <plan path> [budget]` from `agent-home`. It runs in a fresh subagent that sees only the plan, rechecks lines, tokens, prices and budget, and appends a `## FinOps review` section to the plan with a verdict:
+- `APPROVED`: present the plan to me, with the verdict line in your summary.
+- `CHANGES_NEEDED`: fix each numbered issue in the plan and re-run. After 2 failed rounds, stop and show me the plan's numbers next to the reviewer's.
+
+Re-run it when a deviation changes scope (new component, more runs, a different model). Small tasks without a plan skip it.
 
 ## Deviation
 
