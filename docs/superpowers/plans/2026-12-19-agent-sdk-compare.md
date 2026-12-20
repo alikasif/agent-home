@@ -10,11 +10,40 @@
 - `demo/demo.py` runs 6 scenarios live against one SDK and writes a transcript.
 - `report/build_matrix.py` turns scorecards + LOC markers into `matrix.md`.
 
-**Tech Stack:** Python ≥3.13, uv, pydantic v2, MCP Python SDK v2 (`MCPServer`, `Client`, `StdioServerParameters`), OpenTelemetry SDK, ruff, pyrefly; per SDK its own package; models via OpenRouter.
+**Tech Stack:** see the *Tech stack decisions* table below; nothing outside it gets added without Kasif's OK.
 
 **Spec:** `agent-home/docs/superpowers/specs/2026-12-19-agent-sdk-compare-design.md` (v3)
 
 **Code:** `agent-foundry/agent-sdk-compare/`, branch `feat/agent-sdk-compare`.
+
+## Tech stack decisions
+Status:
+- **Kasif** = decided by Kasif.
+- **Built** = already in Slice 1, so changing it means rework.
+- **Proposed** = my pick, not used yet.
+
+Rule for the 9 SDK folders: each SDK uses its **own native** way for every feature (checkpointer, memory, MCP client, tracing). This table covers only the shared code and the baseline.
+
+| # | Decision | Options (max 3) | Pick | Why | Status |
+|---|---|---|---|---|---|
+| 1 | Language | Python 3.13 · TypeScript · both | Python 3.13 | All 9 SDKs have Python; one language keeps the comparison fair | Kasif |
+| 2 | Package / env manager | uv · pip + venv · poetry | uv | Repo standard (coding-standards); fast; one lockfile per project | Built |
+| 3 | Project layout | one uv project per SDK · one uv workspace · one shared venv | One project per SDK | 9 SDKs pin clashing versions (pydantic, otel, httpx); a workspace shares one lock and would clash | Built |
+| 4 | Model gateway | OpenRouter · each vendor's API directly · self-hosted LiteLLM proxy | OpenRouter | One key and one bill for DeepSeek and Claude; usage endpoint gives the $ guard | Kasif |
+| 5 | Models | DeepSeek V4.1 Flash (from `.env`) · DeepSeek V4 Pro · Claude Sonnet/Haiku 5.5 | DeepSeek V4.1 Flash for 8 SDKs (swap: V4 Pro); Claude only for the Claude Agent SDK (Sonnet, swap Haiku) | Fits $20; Claude Agent SDK is only reliable on Claude | Kasif |
+| 6 | Baseline model client | LiteLLM · `openai` SDK pointed at OpenRouter · raw `httpx` | LiteLLM | You asked for the no-SDK baseline "with LiteLLM"; it is a client, not an agent framework | Kasif |
+| 7 | MCP server library | official `mcp` SDK v2 `MCPServer` (FastMCP 1.0 merged into it, renamed in v2) · standalone `fastmcp` (Prefect, v4) · hand-written JSON-RPC | official `mcp` v2 `MCPServer` | One tool, stdio only; the official SDK is the reference and is already a dependency of most agent SDKs; standalone FastMCP adds features (proxying, auth, client helpers) we don't need | Built, **your call** |
+| 8 | MCP transport | stdio · streamable HTTP · in-process | stdio | Every SDK's MCP client supports it; no port to manage | Built |
+| 9 | Data models / schemas | pydantic v2 · dataclasses · TypedDict | pydantic v2 for data that crosses a boundary (requests, decisions, saved state); dataclasses for in-process records (events, outcomes) | pydantic validates model output and gives JSON schemas for tools; dataclasses stay light | Built |
+| 10 | Tracing | OpenTelemetry SDK + small JSONL exporter · Langfuse / Phoenix · SDK-native only, no common format | OpenTelemetry + JSONL | Most SDKs emit OTel; one file format makes the transcripts comparable; no extra service to run | Built |
+| 11 | Baseline state (threads, memory) | JSON files · SQLite · in-memory | JSON files | Smallest readable option; survives restart; SDKs use their own stores (rule above) | Built |
+| 12 | Secrets / config | `.env` + python-dotenv · OS env vars · config file | `.env` + python-dotenv | Your choice; repo already uses python-dotenv; `.env` is git-ignored | Kasif |
+| 13 | Demo CLI | argparse · typer · click | argparse | 4 flags; stdlib, no extra dependency in 9 venvs | Built |
+| 14 | Spend tracking | OpenRouter `/api/v1/key` usage · token counts × price table · OpenRouter activity export | `/key` usage | Exact billed $, no price table to maintain; it lags a little, so the hard stop reads total usage | Built |
+| 15 | Lint / format | ruff · black + flake8 · pylint | ruff, one `ruff.toml` (complexity ≤ 8, ≤ 5 args) | Repo standard; enforces the readability rules | Built |
+| 16 | Type checking | pyrefly · mypy · pyright | pyrefly | Repo standard | Built |
+| 17 | Tests | pytest (+ anyio for async) · unittest · none | pytest + anyio | Repo standard; code checks only, behaviour is the live demo | Kasif |
+| 18 | Comparison table | stdlib script → markdown · pandas → markdown/HTML · hand-written table | stdlib script → `matrix.md` | ~50 lines, no dependency; markdown renders on GitHub | Proposed |
 
 ## Global Constraints
 - **Think long term: code is written once, read many times.** Repo hygiene is a requirement (spec §2).
