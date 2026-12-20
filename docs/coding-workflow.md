@@ -146,6 +146,14 @@ Cost: build $0 (subscription); tests ~$10 (DeepSeek V4 Pro $0.435/$0.87 per 1M, 
 Budget: $20 cap; key limit $19; stop and ask at $15
 ```
 
+### FinOps review (medium and large plans)
+
+Before the plan comes to me, run `/finops-review <plan path> [budget]` from `agent-home`. It runs in a fresh subagent that sees only the plan, rechecks lines, tokens, prices and budget, and appends a `## FinOps review` section to the plan with a verdict:
+- `APPROVED`: present the plan to me, with the verdict line in your summary.
+- `CHANGES_NEEDED`: fix each numbered issue in the plan and re-run. After 2 failed rounds, stop and show me the plan's numbers next to the reviewer's.
+
+Re-run it when a deviation changes scope (new component, more runs, a different model). Small tasks without a plan skip it.
+
 ## Deviation
 
 - If I change the design, update every affected part of the plan file so they stay consistent before you start coding.
