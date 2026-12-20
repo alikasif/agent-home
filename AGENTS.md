@@ -10,7 +10,7 @@ Single source of truth for my agents, skills, rules and shared standards. Run ag
 - Global rules: `rules/` (install to `~/.claude/rules` with `scripts/install-rules.ps1`)
 
 ## Shared coding standards
-`agent-foundry` carries committed copies of `.claude/rules/coding.md`, `docs/coding-workflow.md`, `docs/coding-standards.md` and `rules/project-structure.md`. Edit them here only, then run `scripts/sync-standards.ps1` and commit the result in `agent-foundry`.
+Coding rules and standards live only here. Other repos (such as `agent-foundry`) point to these files and keep no copies, to avoid drift.
 
 ## Fork setup
 1. Clone this repo and open it in Claude Code. Trust the folder when asked.
