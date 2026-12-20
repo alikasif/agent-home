@@ -114,6 +114,24 @@ Rules for slices:
 - Each slice states how to verify it (curl command, browser steps or test name), and you run that check before moving on.
 - Keep each slice under about 200 lines of change so it can be reviewed.
 
+## Tech stack (every plan)
+
+Every plan, and every design that proposes a build, has a short **Tech stack** section. For each choice that is still open (language, framework, library, model, store, hosting), give:
+- **Options:** at most 3 real options, each with its main strength and its main cost.
+- **Recommendation:** one pick, and why it wins for this task (fit, simplicity, long-term cost, price), not in general.
+- Choices already fixed by me or by the repo (for example Python 3.13 and `uv`) are listed once as fixed, with no options.
+- Check facts about each option (features, limits, versions, prices) in current docs, not from memory.
+
+Example:
+```
+Fixed: Python 3.13, uv, pytest
+Agent framework:
+  A. LangGraph: explicit graph, good for step control; more boilerplate
+  B. Google ADK: built-in tool and session handling; heavier, less control over the loop
+  C. Plain SDK loop: smallest, no dependency; we write retries and state ourselves
+  Recommend A: the task needs explicit routing between modes, which LangGraph models directly
+```
+
 ## Size and cost (every plan)
 
 End every plan, and every design that proposes a build, with a short **Size and cost** section:
