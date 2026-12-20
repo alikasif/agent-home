@@ -30,6 +30,7 @@ If unsure, treat it as the larger size.
 
 ## Gates (always)
 
+- **FinOps:** before presenting a medium or large plan, or a design that proposes a build, run `/finops-review <plan path> [budget]` (in `agent-home`) and get `APPROVED`. On `CHANGES_NEEDED`, revise and re-run; after 2 failed rounds, stop and show me both views. Re-run when a deviation changes scope, models or runs. No FinOps sign-off, no build.
 - **Approval:** after presenting a plan or design, stop. Write no implementation code until I approve or edit it.
 - **Deviation:** if you need to deviate during implementation (new file, changed signature, extra call path), stop and tell me what changed and why. Never diverge silently.
 - **Slices:** build at most 1 to 3 slices, then stop and show me the diff.
