@@ -202,8 +202,8 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
   - tools: no model cost; GitHub's runners are free for public repos
 - **Cost to build and test:**
   - building: $0 (subscription)
-  - trials: about $1.02 expected, $1.62 high, cap $2.00 (workings in the plan)
-- **Budget:** $2.00 on trials, enforced by credit limits on the two OpenRouter keys: runner $1.85, Karen $0.15 (owner, 2026-12-23).
+  - trials: about $1.08 expected, $1.82 high, cap $2.00 (workings in the plan)
+- **Budget:** $2.00 on trials, enforced by credit limits on the two OpenRouter keys: runner $1.90, Karen $0.10 (owner, 2026-12-23).
 
 ## Proposed order of slices
 Details come with the program design.
