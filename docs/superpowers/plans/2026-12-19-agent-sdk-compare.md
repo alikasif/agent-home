@@ -62,7 +62,7 @@ Rule for the 9 SDK folders: each SDK uses its **own native** way for every featu
   - Runs via one $20 OpenRouter top-up, with a **$19 credit limit on the key**.
   - `demo.py` refuses to start at **$15** spent; then stop and ask Kasif.
   - Debug with `--scenario <n>`, not full demos.
-- Models: 8 SDKs on `deepseek/deepseek-v4-pro` (swap `deepseek/deepseek-v4-flash`). Only `claude_agent_sdk` uses Claude: `anthropic/claude-sonnet-5.5` (swap `anthropic/claude-haiku-5.5`). Check the ids on openrouter.ai in Task 1.
+- Models (updated 2026-12-23): 8 SDKs on `deepseek/deepseek-v4.1-flash-1017` (Kasif's `.env` pick), swap `deepseek/deepseek-v4.1-flash`. Only `claude_agent_sdk` uses Claude: `anthropic/claude-sonnet-5.5` (swap `anthropic/claude-haiku-5.5`). Each model is pinned to one OpenRouter provider in `shared/src/refund_core/routing.py` (DeepSeek → DeepInfra, Claude → Anthropic): unpinned routing sent V4 Pro to Azure, which rejects strict/non-strict tool mixes and `anyOf`, and is V4 Pro's only host that allows forced tool choice.
 - Env: only `demo.py` reads `OPENROUTER_API_KEY` and passes it to `build_agent(..., api_key=...)`. Agent code reads no env vars.
   - `claude_agent_sdk` hands it to the SDK's own options as `ANTHROPIC_BASE_URL=https://openrouter.ai/api`, `ANTHROPIC_AUTH_TOKEN=<key>` and `ANTHROPIC_API_KEY=""`.
 - Python `>=3.13`, uv only; ruff + pyrefly clean; line length 88; no `# type: ignore`, no blanket `try/except`.
