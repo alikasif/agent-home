@@ -159,9 +159,9 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
 | Role | Model | Why |
 |---|---|---|
 | Coder | DeepSeek V4.1 Flash | unchanged |
-| Reviewer | **DeepSeek V4 Pro** (`v4-pro-0813`) | other family than Karen; other model than the coder |
-| Checklist writer | **DeepSeek V4.1 Flash** (`v4.1-flash-1214`) | other family than Karen, who grades the list; Flash, not V4 Pro, by the owner's choice (2026-12-23) |
-| UAT tester | DeepSeek V4.1 Flash (`v4.1-flash-1214`) | other family than Karen; it never sees the coder's code |
+| Reviewer | **DeepSeek V4 Pro** (`v4-pro-0813`, on DeepSeek's own endpoint) | other family than Karen; other model than the coder |
+| Checklist writer | **DeepSeek V4.1 Flash** (`v4.1-flash-1214:floor`, the cheapest provider) | other family than Karen, who grades the list; Flash, not V4 Pro, by the owner's choice (2026-12-23) |
+| UAT tester | DeepSeek V4.1 Flash (`v4.1-flash-1214:floor`) | other family than Karen; it never sees the coder's code |
 | Karen | Qwen4 35B A3B | unchanged; her trials pass on it |
 
 - The reviewer and the coder share a family, not a model. That is the weakest pair, and the price of two families.
@@ -196,14 +196,14 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
 ## Size and cost
 - **Lines:** about 2,500 in total: code about 1,200, tests about 1,300, across seven slices (estimate refined in the program design, `plans/2026-12-20-black-factory-verification.md`).
 - **Cost per ticket:** about 10 cents extra expected, 5 to 47 cents (recomputed in the plan, 2026-12-23).
-  - checklist writer, twice: about 0.1 cents (`v4.1-flash-1214`, $0.019 / $0.13 per 1M, about 20,000 tokens in and 2,000 out each)
+  - checklist writer, twice: about 0.1 cents (`v4.1-flash-1214:floor`, $0.02 / $0.10 per 1M at its cheapest provider, about 20,000 tokens in and 2,000 out each)
   - reviewer on `v4-pro-0813`: about 6 cents a round (high 12), up to four rounds (2 per try, 2 tries)
-  - UAT tester: about 0.2 cents (`v4.1-flash-1214`, $0.019 / $0.13 per 1M, about 80,000 tokens in and 4,000 out)
+  - UAT tester: about 0.2 cents (`v4.1-flash-1214:floor`, $0.02 / $0.10 per 1M, about 80,000 tokens in and 4,000 out)
   - tools: no model cost; GitHub's runners are free for public repos
 - **Cost to build and test:**
   - building: $0 (subscription)
-  - trials: about $1.03 expected, $1.64 high, cap $2.00 (workings in the plan)
-- **Budget:** $2.00 on trials, enforced by credit limits on the two OpenRouter keys: runner $1.70, Karen $0.30 (owner, 2026-12-23).
+  - trials: about $1.02 expected, $1.62 high, cap $2.00 (workings in the plan)
+- **Budget:** $2.00 on trials, enforced by credit limits on the two OpenRouter keys: runner $1.85, Karen $0.15 (owner, 2026-12-23).
 
 ## Proposed order of slices
 Details come with the program design.
