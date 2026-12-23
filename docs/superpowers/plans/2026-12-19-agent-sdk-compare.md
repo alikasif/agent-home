@@ -10,16 +10,50 @@
 - `demo/demo.py` runs 6 scenarios live against one SDK and writes a transcript.
 - `report/build_matrix.py` turns scorecards + LOC markers into `matrix.md`.
 
-**Tech Stack:** Python ≥3.13, uv, pydantic v2, MCP Python SDK v2 (`MCPServer`, `Client`, `StdioServerParameters`), OpenTelemetry SDK, ruff, pyrefly; per SDK its own package; models via OpenRouter.
+**Tech Stack:** see the *Tech stack decisions* table below; nothing outside it gets added without Kasif's OK.
 
 **Spec:** `agent-home/docs/superpowers/specs/2026-12-19-agent-sdk-compare-design.md` (v3)
 
 **Code:** `agent-foundry/agent-sdk-compare/`, branch `feat/agent-sdk-compare`.
 
+## Tech stack decisions
+Status:
+- **Kasif** = decided by Kasif.
+- **Built** = already in Slice 1, so changing it means rework.
+- **Proposed** = my pick, not used yet.
+
+Rule for the 9 SDK folders: each SDK uses its **own native** way for every feature (checkpointer, memory, MCP client, tracing). This table covers only the shared code and the baseline.
+
+| # | Decision | Options (max 3) | Pick | Why | Status |
+|---|---|---|---|---|---|
+| 1 | Language | Python 3.13 · TypeScript · both | Python 3.13 | All 9 SDKs have Python; one language keeps the comparison fair | Kasif |
+| 2 | Package / env manager | uv · pip + venv · poetry | uv | Repo standard (coding-standards); fast; one lockfile per project | Built |
+| 3 | Project layout | one uv project per SDK · one uv workspace · one shared venv | One project per SDK | 9 SDKs pin clashing versions (pydantic, otel, httpx); a workspace shares one lock and would clash | Built |
+| 4 | Model gateway | OpenRouter · each vendor's API directly · self-hosted LiteLLM proxy | OpenRouter | One key and one bill for DeepSeek and Claude; usage endpoint gives the $ guard | Kasif |
+| 5 | Models | DeepSeek V4.1 Flash (from `.env`) · DeepSeek V4 Pro · Claude Sonnet/Haiku 5.5 | DeepSeek V4.1 Flash for 8 SDKs (swap: V4 Pro); Claude only for the Claude Agent SDK (Sonnet, swap Haiku) | Fits $20; Claude Agent SDK is only reliable on Claude | Kasif |
+| 6 | Baseline model client | LiteLLM · `openai` SDK pointed at OpenRouter · raw `httpx` | LiteLLM | You asked for the no-SDK baseline "with LiteLLM"; it is a client, not an agent framework | Kasif |
+| 7 | MCP server library | official `mcp` SDK v2 `MCPServer` (FastMCP 1.0 merged into it, renamed in v2) · standalone `fastmcp` (Prefect, v4) · hand-written JSON-RPC | official `mcp` v2 `MCPServer` | One tool, stdio only; the official SDK is the reference and is already a dependency of most agent SDKs; standalone FastMCP adds features (proxying, auth, client helpers) we don't need | Kasif (plan pick, 2026-12-20) |
+| 8 | MCP transport | stdio · streamable HTTP · in-process | stdio | Every SDK's MCP client supports it; no port to manage | Built |
+| 9 | Data models / schemas | pydantic v2 · dataclasses · TypedDict | pydantic v2 for data that crosses a boundary (requests, decisions, saved state); dataclasses for in-process records (events, outcomes) | pydantic validates model output and gives JSON schemas for tools; dataclasses stay light | Built |
+| 10 | Tracing | OpenTelemetry SDK + small JSONL exporter · Langfuse / Phoenix · SDK-native only, no common format | OpenTelemetry + JSONL | Most SDKs emit OTel; one file format makes the transcripts comparable; no extra service to run | Built |
+| 11 | Baseline state (threads, memory) | JSON files · SQLite · in-memory | JSON files | Smallest readable option; survives restart; SDKs use their own stores (rule above) | Built |
+| 12 | Secrets / config | `.env` + python-dotenv · OS env vars · config file | `.env` + python-dotenv | Your choice; repo already uses python-dotenv; `.env` is git-ignored | Kasif |
+| 13 | Demo CLI | argparse · typer · click | argparse | 4 flags; stdlib, no extra dependency in 9 venvs | Built |
+| 14 | Spend tracking | OpenRouter `/api/v1/key` usage · token counts × price table · OpenRouter activity export | `/key` usage | Exact billed $, no price table to maintain; it lags a little, so the hard stop reads total usage | Built |
+| 15 | Lint / format | ruff · black + flake8 · pylint | ruff, one `ruff.toml` (complexity ≤ 8, ≤ 5 args) | Repo standard; enforces the readability rules | Built |
+| 16 | Type checking | pyrefly · mypy · pyright | pyrefly | Repo standard | Built |
+| 17 | Tests | pytest (+ anyio for async) · unittest · none | pytest + anyio | Repo standard; code checks only, behaviour is the live demo | Kasif |
+| 18 | Comparison table | stdlib script → markdown · pandas → markdown/HTML · hand-written table | stdlib script → `matrix.md` | ~50 lines, no dependency; markdown renders on GitHub | Kasif (plan pick, 2026-12-20) |
+
 ## Global Constraints
+- **Think long term: code is written once, read many times.** Repo hygiene is a requirement (spec §2).
+  - Typed models instead of dicts.
+  - Small single-purpose functions; no duplication.
+  - `agent-sdk-compare/ruff.toml` is the one lint config: E/W/F/I/B/UP/SIM/BLE, complexity ≤ 8, ≤ 5 args, ≤ 30 statements.
+  - Self-review each slice for readability before showing it; never loosen the lint config to get green.
 - **Tests = code checks only** (offline, free, no LLM calls, no assertions on agent behaviour):
   - shared unit tests
-  - one smoke test per SDK: imports, `build_agent` returns a `RefundAgent`, the tools are registered, the MCP server connects
+  - one smoke test per SDK: imports, `build_agent` returns a `RefundAgent`, the tools are registered (MCP is covered by the shared test)
   - Behaviour is verified only by the live demo transcript.
   - This narrows the coding-standards test rule for this project, by Kasif's decision (2026-12-19).
   - Run `uv run pytest` + ruff + pyrefly before every commit.
@@ -28,8 +62,9 @@
   - Runs via one $20 OpenRouter top-up, with a **$19 credit limit on the key**.
   - `demo.py` refuses to start at **$15** spent; then stop and ask Kasif.
   - Debug with `--scenario <n>`, not full demos.
-- Models: 8 SDKs on `deepseek/deepseek-v4-pro` (swap `deepseek/deepseek-v4-flash`). Only `claude_agent_sdk` uses Claude: `anthropic/claude-sonnet-5.5` (swap `anthropic/claude-haiku-5.5`). Check the ids on openrouter.ai in Task 1.
-- Env (read only in `demo.py`): `OPENROUTER_API_KEY`.
+- Models (updated 2026-12-23): 8 SDKs on `deepseek/deepseek-v4.1-flash-1017` (Kasif's `.env` pick), swap `deepseek/deepseek-v4.1-flash`. Only `claude_agent_sdk` uses Claude: `anthropic/claude-sonnet-5.5` (swap `anthropic/claude-haiku-5.5`). Each model is pinned to one OpenRouter provider in `shared/src/refund_core/routing.py` (DeepSeek → DeepInfra, Claude → Anthropic): unpinned routing sent V4 Pro to Azure, which rejects strict/non-strict tool mixes and `anyOf`, and is V4 Pro's only host that allows forced tool choice.
+- Env: only `demo.py` reads `OPENROUTER_API_KEY` and passes it to `build_agent(..., api_key=...)`. Agent code reads no env vars.
+  - `claude_agent_sdk` hands it to the SDK's own options as `ANTHROPIC_BASE_URL=https://openrouter.ai/api`, `ANTHROPIC_AUTH_TOKEN=<key>` and `ANTHROPIC_API_KEY=""`.
 - Python `>=3.13`, uv only; ruff + pyrefly clean; line length 88; no `# type: ignore`, no blanket `try/except`.
 - One uv project per SDK; each depends on `refund-core` via `[tool.uv.sources] refund-core = { path = "../../shared", editable = true }`.
 - Feature names: `tools, mcp, multi_agent, structured_output, streaming, hitl, guardrails, persistence, memory, tracing, provider_swap, testing, deployment`. LOC markers are `# feature: <name>` … `# end feature`, not nested.
@@ -106,10 +141,13 @@ def read_spans(path: Path) -> list[dict[str, object]]
 OPERATION = "gen_ai.operation.name"; AGENT_NAME = "gen_ai.agent.name"
 
 # each sdks/<id>/agent.py
-def build_agent(state_dir: Path, model: str, trace_file: Path) -> RefundAgent
+def build_agent(state_dir: Path, model: str, trace_file: Path, api_key: str) -> RefundAgent
 
 # demo/demo.py
-# usage: demo.py --sdk <id> [--model <id>] [--scenario 1..6] [--auto-approve]
+# usage: demo.py --sdk <id> [--model <id>] [--scenario 1..6] [--interactive]
+MODELS: dict[str, tuple[str, str]]   # sdk -> (default, swap)
+# "claude_agent_sdk": ("anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5")
+# every other sdk:    ("deepseek/deepseek-v4-pro", "deepseek/deepseek-v4-flash")
 ```
 
 ### Agent behaviour (every SDK)
@@ -127,7 +165,10 @@ memory: state_dir/memory/<customer_id>.json, loaded into the refund agent's prom
 main(sdk, model, scenarios):
   spent = sum(report/spend.jsonl); if spent >= 15: print budget stop, exit 1
   usage_before = GET openrouter /api/v1/key usage    # check the response shape at build time
-  for each scenario: fresh thread; print events live; on AwaitingApproval ask y/n (or --auto-approve)
+  model, swap = MODELS[sdk] (--model overrides the default)
+  for each scenario: own state dir report/demos/state/<sdk>/<n>/; fresh thread; print events live
+     on AwaitingApproval: scripted answer (scenario 2 rejects, the rest approve); --interactive asks y/n
+     scenario 6: scenario 1 on the swap model
      scenario 3: drop the agent, build_agent again on the same state_dir, then resume
      after each: print outcome, ledger rows, span counts by operation
   usage_after -> append {sdk, model, usd} to spend.jsonl
@@ -169,7 +210,7 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
   - Two agents (triage → refund) as two loops; OTel spans to `trace_file`.
   - Markers for all 11 runtime features.
 - [ ] **Step 2:** `tests/test_smoke.py` (no key, no model call):
-  - `test_builds_agent`: `build_agent(tmp, "deepseek/deepseek-v4-pro", tmp/"t.jsonl")` has `start` and `resume`
+  - `test_builds_agent`: `build_agent(tmp, "deepseek/deepseek-v4-pro", tmp/"t.jsonl", api_key="test")` has `start` and `resume`
   - `test_tools_registered`: tool names ⊇ `{get_order, refund_policy, remember_preference, issue_refund, decline_refund}`
   - Verify: pytest + ruff + pyrefly clean.
 - [ ] **Step 3:** Commit `feat(sdk-compare): baseline refund agent`.
@@ -177,7 +218,7 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
 ### Task 3: Demo runner + first live run
 **Files:** `demo/demo.py`
 - [ ] **Step 1:** Implement per the pseudocode.
-- [ ] **Step 2:** Live, one scenario at a time: `cd sdks/baseline_litellm && uv run python ../../demo/demo.py --sdk baseline_litellm --scenario 1`, then 2–5. Then `--scenario 6 --model deepseek/deepseek-v4-flash`. Expected spend < $1.
+- [ ] **Step 2:** Live, one scenario at a time: `cd sdks/baseline_litellm && uv run python ../../demo/demo.py --sdk baseline_litellm --scenario 1`, then 2–5. Then `--scenario 6` (runs on the swap model). Expected spend < $1.
 - [ ] **Step 3:** Full run → `report/demos/baseline_litellm.md`; check the Review Focus items in it; log friction in `NOTES.md`.
 - [ ] **Step 4:** Commit `feat(sdk-compare): live demo runner with spend guard`.
 - [ ] **STOP: show the diff, transcript and spend.**
@@ -187,7 +228,6 @@ Debt accepted: behaviour pass/fail is human judgement from transcripts; smoke te
 ### Task 4: Matrix builder + baseline scorecard
 **Files:** `report/build_matrix.py`, `sdks/baseline_litellm/scorecard.toml`, `README.md`
 - `scorecard.toml`:
-  - `[run] model, swap_model` (optional)
   - `[features.<name>] works = true|false|"n/a", support = "native"|"partial"|"DIY", friction = 1..5, note = "..."`
 - `build_matrix.py` (stdlib only) reads the scorecards + LOC markers + `spend.jsonl` → `matrix.md`.
   - Cells like `✅ native·18·f2`, `❌`, `–`.
