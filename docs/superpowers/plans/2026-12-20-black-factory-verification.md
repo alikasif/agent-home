@@ -292,13 +292,20 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - `export_app` moved from `karen_job` to `repo/workspace.py`, because both jobs use it.
   - The `quality` job runs coverage and the audit; the stricter lints are enforced by the existing clippy in `checks` and in the runner.
   - The stations run in two sandboxes: one with the network (crates, advisory database), one without (anything that runs the app's code).
-- **Slice 3:** in review. Deviations:
+- **Slice 3:** merged (PR #51). Deviations:
   - cargo-mutants is built from source in the image (`cargo install --locked`), because its prebuilt file needs glibc 2.39 and the image has 2.36.
   - `run_stations(work, app, diff, settings)` takes git's diff instead of the changed lines; `rules/change.app_diff` gives the mutation tester the app's part with paths inside the app.
   - `Sandbox.run` takes an optional `stdin`, to hand the diff in.
   - App setting `missed_mutants_block` (default off) is the one switch for blocking.
   - A mutant that makes the tests hang counts as noticed.
   - Report-only results are printed in the `quality` job's log; they are not yet given to the coder or posted on the PR (Karen reads them from slice 4).
+
+- **Slice 6:** in review (PR #52), done before slices 4, 5 and 7 because it needs no credit. Proved first: the `Requests` metric splits by `revisionName` and `statusCodeCategory`, the category is `5xx`, and requests show up about 100 s late (6 of 7 probe requests counted). Deviations:
+  - The watch reads for 3 minutes past the 10-minute window, because counts arrive late; the switch job may run 30 minutes.
+  - If the counts cannot be read, traffic moves back: a version that cannot be watched does not keep the traffic.
+  - Setup now updates an older deploy role (`role_current`, `write_role`) instead of only creating one; the owner reruns setup once.
+  - `watch_errors` takes a small `ErrorCounts` protocol and an injectable `sleep`, for tests.
+  - Still to do: the drill from the PC (a version that answers 500 after the switch is moved back), after setup is rerun.
 
 ### Slice 4: checklist and Karen on the list
 - **Verify:**
