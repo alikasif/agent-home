@@ -280,3 +280,40 @@ Each task has the same steps:
 Prices per 1M tokens (input / output): DeepSeek V4 Pro 0.435 / 0.87, V4 Flash 0.27 / 0.41 (OpenRouter listing); Sonnet 5.5 2 / 10, Haiku 5.5 0.10 / 0.50.
 
 **Budget:** $20 cap. The key limit is $19 and the demo stops at $15, so going over is impossible. Leftover ~$7 is a buffer for extra debugging.
+
+## Outcome (2026-12-23)
+All 9 SDKs built; in the final re-run (one shared prompt) every SDK completes the 6 live demo scenarios, and every Completed names a refund id the ledger issued. Results: `agent-sdk-compare/report/matrix.md`, transcripts in `report/demos/`.
+
+**Lines (non-blank Python): ~3,600 vs ~2,050 planned.**
+
+| Part | Planned | Actual |
+|---|---|---|
+| shared | ~250 | 233 |
+| demo runner | ~120 | 201 |
+| report builder | ~50 | 111 |
+| shared + report tests | ~120 | 129 |
+| smoke tests | ~180 | 258 |
+| 9 × agent.py | ~1,350 | 2,672 (249–324 each) |
+
+Agents came out ~2× the estimate: every SDK needed a few hundred lines once all 13 features were wired, and lint limits (≤ 8 branches, ≤ 30 statements) favour more small functions.
+
+**Spend:** the demo log records **$0.32** for all live runs, including the final review re-runs (DeepSeek SDKs ~$0.002–0.005 per full demo; Claude Agent SDK ~$0.09 measured on the key). The OpenRouter key shows **$4.56 used of a $5 limit** (not the planned $19); about $4.2 of that is not from logged demo runs (source unknown; Kasif to check the key's activity). Either way, under the $20 budget.
+
+**Deviations (each agreed or reported at the slice stop):**
+- Swap model `deepseek/deepseek-v4.1-flash` instead of V4 Pro, and every model pinned to one OpenRouter provider (`refund_core/routing.py`).
+- Shared `refund_error` (unknown policy, cap per order including earlier refunds) replaced `cap_error`; the refund agent also gets `get_order`.
+- `refund_core.tracing.trace_globally_to` for SDKs that trace only via the global provider (ADK, MS AF, Strands, smolagents).
+- Demo span summary also reads OpenInference span kinds (smolagents).
+- smolagents: tool argument `refund_method` (smolagents clashes on `method`); `ToolCallingAgent`, not `CodeAgent`.
+- Claude Agent SDK: triage hands off in code (a `defer` inside a subagent does not pause the run); output tokens capped at 4,096.
+- MS AF: code check for the refund cap (its guardrail can only run after approval).
+
+**Not shown live:** the over-cap guardrail path in scenario 5 — every model proposed the valid $120 on its own.
+
+**Final review (fresh reviewer, 2026-12-23), fixed:**
+- Baseline: a retried `resume` could refund twice; the thread is now saved before the ledger write (test).
+- Google ADK: the `Runner` was never closed, leaking the policy MCP subprocess per run; now `async with Runner(...)` (checked live: no growth per refund).
+- Ledger rows carry the `refund_id`; `Ledger.issued()`; the demo marks each `Completed` with whether the ledger issued its refund id. A re-run caught `openai_agents` submitting a made-up refund id without approval; its `submit_result` now refuses ids the ledger did not issue (test).
+- One feature-marker rule (README): `multi_agent` = triage + hand-off, `hitl` = asking and applying the answer, saving the paused run = `persistence`. Six SDKs re-marked; per-feature LOC shifted, total agent LOC by at most 2 lines.
+
+**Shared prompt (fixed on Kasif's go):** the refund prompt named a `decline_refund` tool that only the baseline has, and four SDKs rewrote that sentence. It now says to decline and give the reason, and no SDK rewrites it. Remaining per-SDK prompt additions are mechanics only: a one-line triage hand-off hint, MS AF's "Always finish by calling submit_result" and smolagents' final_answer JSON format. All 9 demos re-run: $0.112 on the key (Claude ~$0.09).
