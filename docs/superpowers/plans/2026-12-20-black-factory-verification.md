@@ -296,6 +296,7 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
 - After the fifth: live tickets priced as the runner works (coder up to 4 runs a try); one try only, the runner stopped before a second; keys runner $1.90, Karen $0.10.
 - After the sixth: Karen's tries become a runner setting, 1 for live tickets; runner key $1.96 (cap about $2.06); slice 7's live ticket off-peak; the trial code reads each reviewer run's cost.
 - After the seventh: Karen pinned with `:floor` (Venice fp8 today) in `KAREN_MODEL` and the trials; reviewer trials one at a time, none within 1 hour of a peak window.
+- After the approval: one key for both roles for now (the runner's and Karen's `.env` entries hold the same key; split later). Its limit is $5 with $0.44 left on 2026-12-23: enough for slice 4 (high $0.21), not for slices 5 and 7. The owner tops up before slice 5; the $0.50 check before each live ticket stays.
 
 ## Progress and deviations
 - **Slice 1:** merged (black-factory PR #47).
