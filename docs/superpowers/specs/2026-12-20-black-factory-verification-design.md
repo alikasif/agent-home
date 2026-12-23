@@ -162,7 +162,7 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
 | Reviewer | **DeepSeek V4 Pro** (`v4-pro-0813`, on DeepSeek's own endpoint) | other family than Karen; other model than the coder |
 | Checklist writer | **DeepSeek V4.1 Flash** (`v4.1-flash-1214:floor`, the cheapest provider) | other family than Karen, who grades the list; Flash, not V4 Pro, by the owner's choice (2026-12-23) |
 | UAT tester | DeepSeek V4.1 Flash (`v4.1-flash-1214:floor`) | other family than Karen; it never sees the coder's code |
-| Karen | Qwen4 35B A3B | unchanged; her trials pass on it |
+| Karen | Qwen4 35B A3B (`:floor`, the cheapest provider) | unchanged model; her trials pass on it, and slice 4's trials measure her on the pinned provider |
 
 - The reviewer and the coder share a family, not a model. That is the weakest pair, and the price of two families.
 
