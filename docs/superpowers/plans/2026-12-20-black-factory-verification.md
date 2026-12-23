@@ -292,7 +292,7 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - `export_app` moved from `karen_job` to `repo/workspace.py`, because both jobs use it.
   - The `quality` job runs coverage and the audit; the stricter lints are enforced by the existing clippy in `checks` and in the runner.
   - The stations run in two sandboxes: one with the network (crates, advisory database), one without (anything that runs the app's code).
-- **Slice 3:** in review. Deviations:
+- **Slice 3:** merged (PR #51). Deviations:
   - cargo-mutants is built from source in the image (`cargo install --locked`), because its prebuilt file needs glibc 2.39 and the image has 2.36.
   - `run_stations(work, app, diff, settings)` takes git's diff instead of the changed lines; `rules/change.app_diff` gives the mutation tester the app's part with paths inside the app.
   - `Sandbox.run` takes an optional `stdin`, to hand the diff in.
