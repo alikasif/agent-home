@@ -44,6 +44,7 @@ Today one agent, Karen, carries most of that weight, and she grades her own exam
 - The mutation and contract testers are tool stations, not agents: same answer every time, no cost, and no model that can excuse a finding (2026-12-20).
 - The aim is stringent checks on code quality, features, functionality and production (2026-12-20).
 - DeepSeek and Qwen models only (2026-12-20). Assignment in "Models".
+- Trials capped at about $2 with the cheaper paths; the checklist writer on V4.1 Flash; missed mutants block now that the good trial changes leave none (2026-12-23).
 - The open decisions as proposed: missed mutants report-only first; coverage floor 80% of changed lines; watch window 10 minutes, any 5xx moves traffic back; the route-string rule is added (2026-12-20).
 
 ## Approaches considered
@@ -158,9 +159,9 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
 | Role | Model | Why |
 |---|---|---|
 | Coder | DeepSeek V4.1 Flash | unchanged |
-| Reviewer | **DeepSeek V4 Pro** | other family than Karen; other model than the coder |
-| Checklist writer | **DeepSeek V4 Pro** | other family than Karen, who grades the list |
-| UAT tester | DeepSeek V4.1 Flash | other family than Karen; it never sees the coder's code |
+| Reviewer | **DeepSeek V4 Pro** (`v4-pro-0813`) | other family than Karen; other model than the coder |
+| Checklist writer | **DeepSeek V4.1 Flash** (`v4.1-flash-1214`) | other family than Karen, who grades the list; Flash, not V4 Pro, by the owner's choice (2026-12-23) |
+| UAT tester | DeepSeek V4.1 Flash (`v4.1-flash-1214`) | other family than Karen; it never sees the coder's code |
 | Karen | Qwen4 35B A3B | unchanged; her trials pass on it |
 
 - The reviewer and the coder share a family, not a model. That is the weakest pair, and the price of two families.
@@ -194,15 +195,15 @@ DeepSeek and Qwen only (owner, 2026-12-20). The pairs that matter most get diffe
 
 ## Size and cost
 - **Lines:** about 2,500 in total: code about 1,200, tests about 1,300, across seven slices (estimate refined in the program design, `plans/2026-12-20-black-factory-verification.md`).
-- **Cost per ticket:** about 10 to 15 cents extra.
-  - checklist writer, twice: about 4 cents (DeepSeek V4 Pro, $0.88 / $1.51 per 1M, about 20,000 tokens in and 2,000 out each)
-  - reviewer on DeepSeek V4 Pro: about 5 cents a round, up to three rounds
-  - UAT tester: about 0.5 cents (DeepSeek V4.1 Flash, $0.098 / $0.294 per 1M, about 30,000 tokens)
+- **Cost per ticket:** about 10 cents extra expected, 5 to 47 cents (recomputed in the plan, 2026-12-23).
+  - checklist writer, twice: about 0.1 cents (`v4.1-flash-1214`, $0.019 / $0.13 per 1M, about 20,000 tokens in and 2,000 out each)
+  - reviewer on `v4-pro-0813`: about 6 cents a round (high 12), up to four rounds (2 per try, 2 tries)
+  - UAT tester: about 0.2 cents (`v4.1-flash-1214`, $0.019 / $0.13 per 1M, about 80,000 tokens in and 4,000 out)
   - tools: no model cost; GitHub's runners are free for public repos
 - **Cost to build and test:**
   - building: $0 (subscription)
-  - trials: about $0.60 to $1.00 (Karen with the checklist, the UAT tester, the reviewer on its new model; about 60 runs)
-- **Budget:** about $0.95 is left on the factory's OpenRouter key. **The owner adds credit before the trials;** stop and ask at $1.00 spent.
+  - trials: about $1.03 expected, $1.64 high, cap $2.00 (workings in the plan)
+- **Budget:** $2.00 on trials, enforced by credit limits on the two OpenRouter keys: runner $1.70, Karen $0.30 (owner, 2026-12-23).
 
 ## Proposed order of slices
 Details come with the program design.

@@ -257,7 +257,7 @@ Each slice is its own branch and PR; the owner approves each. After each one I s
 | 2 | Lints, coverage floor and dependency audit: sandbox tools, job `quality`, go-ahead, runner feedback | 250 | no |
 | 3 | Mutation tester, report only | 150 | no |
 | 4 | Checklist writer; Karen proves the list before and after the merge; `decide`; trials | 250 | **yes** |
-| 5 | Contract tester and UAT tester on their own copies; trials | 250 | **yes** |
+| 5 | Contract tester and UAT tester on their own copies; trials | 370 | **yes** |
 | 6 | Watch window, the deploy role reads metrics | 150 | no |
 | 7 | Reviewer on DeepSeek V4 Pro, with its trial | 40 | **yes** |
 
@@ -285,6 +285,14 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
     - bad changes: only "an endpoint nobody asked for" leaves missed mutants (2, on `count_notes`); the other four mistakes are about behaviour the tests already reach, which is Karen's and the UAT tester's job
   - Blocking stays off (`missed_mutants_block = false`) until the owner turns it on.
 
+## Owner's decisions, 2026-12-23
+- Trials: cap about $2 with the cheaper paths (rotated checklists, one reviewer run per change first).
+- Checklist writer on DeepSeek V4.1 Flash, not V4 Pro.
+- Missed mutants block (black-factory PR #53, merged after setup is rerun).
+- The watch-window drill on prod runs after setup is rerun.
+- After the second FinOps review: slice 7 shrunk to one pass; the cheapest dated versions (`v4.1-flash-1214` for the checklist writer and the UAT tester, `v4-pro-0813` for the reviewer); the cap split runner $1.70, Karen $0.30.
+- After the third: slice 7's live ticket priced as one try (coder 3, reviewer 2), its guard lowered to $0.08 a reviewer run, and the runner key's remainder read before the live ticket; the key split stays.
+
 ## Progress and deviations
 - **Slice 1:** merged (black-factory PR #47).
 - **Lint PR:** merged (PR #48). It also gave `notes-api` a clean shutdown on SIGTERM, so coverage gets the started server's counts. The test copy of the app has the same shutdown and its own `deny.toml`.
@@ -300,7 +308,7 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - A mutant that makes the tests hang counts as noticed.
   - Report-only results are printed in the `quality` job's log; they are not yet given to the coder or posted on the PR (Karen reads them from slice 4).
 
-- **Slice 6:** in review (PR #52), done before slices 4, 5 and 7 because it needs no credit. Proved first: the `Requests` metric splits by `revisionName` and `statusCodeCategory`, the category is `5xx`, and requests show up about 100 s late (6 of 7 probe requests counted). Deviations:
+- **Slice 6:** merged (PR #52); setup rerun 2026-12-23, the deploy role reads metrics; done before slices 4, 5 and 7 because it needs no credit. Proved first: the `Requests` metric splits by `revisionName` and `statusCodeCategory`, the category is `5xx`, and requests show up about 100 s late (6 of 7 probe requests counted). Deviations:
   - The watch reads for 3 minutes past the 10-minute window, because counts arrive late; the switch job may run 30 minutes.
   - If the counts cannot be read, traffic moves back: a version that cannot be watched does not keep the traffic.
   - Setup now updates an older deploy role (`role_current`, `write_role`) instead of only creating one; the owner reruns setup once.
@@ -333,26 +341,47 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
 - The OpenRouter balance before slices 4, 5 and 7.
 
 ## Size and cost
-- **Lines:** about 1,200 of code and 1,300 of tests across the seven slices.
-  - per slice, code + tests: 1: 120 + 150; 2: 250 + 300; 3: 150 + 150; 4: 250 + 300; 5: 250 + 250; 6: 150 + 150; 7: 40 + 50
-- **Cost per ticket:** about 10 to 15 cents extra (spec, "Size and cost").
-- **Cost to build and test:** $0 to build (subscription); trials about $0.60 to $1.00 in slices 4, 5 and 7.
-- **Budget:** the owner adds credit before slice 4. Stop and ask at $1.00 spent on trials.
+Revised 2026-12-23 after two FinOps reviews and the owner's decisions: cap $2.00, the cheaper paths, slice 7 shrunk to one pass, the cheapest dated model versions.
 
-## FinOps review (2026-12-20, finops-review)
+- **Models, pinned ids** (OpenRouter, per 1M tokens in / out, checked 2026-12-23):
+  - checklist writer and UAT tester: `deepseek/deepseek-v4.1-flash-1214`, $0.019 / $0.13
+  - reviewer: `deepseek/deepseek-v4-pro-0813`, $0.66 / $1.98 (cache read $0.022)
+  - coder, unchanged: `deepseek/deepseek-v4.1-flash-1017`, $0.098 / $0.294
+  - Karen, unchanged: `qwen/qwen4-35b-a3b`, $0.02 / $0.15
+  - The settings `CHECKLIST_MODEL`, `UAT_MODEL` and `REVIEWER_MODEL` hold these exact ids.
+- **Lines:** merged so far (slices 1, 2, 3, 6 and the lint PR) 754 code and 704 tests. Left: slice 4 about 250 + 300, slice 5 about 370 + 300, slice 7 about 40 + 50. Total about 1,410 code and 1,350 tests (high 2,000 each).
+- **Per run, expected tokens in/out and cost:** Karen 80k/5k = $0.0024; checklist writer 20k/2k = $0.0006; UAT tester 80k/4k = $0.002; reviewer 70k/5k = $0.056 (high 150k/8k = $0.115); coder 400k/20k = $0.045. Turn caps: 60 for Karen, the UAT tester, the reviewer (fixed in the code) and the trials; the app's `max_turns` (80) for the coder. Reasoning tokens are billed as output and are inside these output counts. The first run of each new role is measured on OpenRouter's activity page; these figures are restated if it differs by more than half.
+- **Trials, per slice.** Passes for slices 4 and 5: low 0.7, expected 1.5 (prompt tuning, failed runs), high 2 with 1.5x tokens. Slice 7 is one pass only; a rerun needs the owner.
+
+| Slice | Runs in one pass | One pass | Low / expected / high | Budget, runner key | Budget, Karen key |
+|---|---|---|---|---|---|
+| 4 | Karen 28 (9 changes x 2 before the merge, 5 x 2 after); checklists 8 (4 per scope, rotated across the changes) | $0.07 | $0.05 / $0.11 / $0.22 | $0.25 | none |
+| 5 | UAT 10; Karen 10 with the testers' reports; live ticket: coder, reviewer on Qwen, then on GitHub 2 checklists, Karen 4, UAT 1 | $0.11 | $0.08 / $0.16 / $0.32 | $0.30 | $0.15 |
+| 7 | reviewer 9 (one per change, no second runs); live ticket, one try: coder 3, reviewer 2, then on GitHub 2 checklists and Karen 4 | $0.76 | $0.53 / $0.76 / $1.10 | $1.15 | $0.15 |
+| **Total** | | | **$0.66 / $1.03 / $1.64** | **$1.70** | **$0.30** |
+
+- **Slice 7 guards:**
+  - One reviewer run is measured first. If it costs more than $0.08, slice 7 stops and asks: 11 reviewer runs at $0.08 plus 3 high coder runs ($0.20) and the GitHub runs is its high of $1.10, inside the $1.15 budget.
+  - Before the live ticket, I read the runner key's `limit_remaining`; under $0.45 (one try's high), I stop and ask.
+  - High case per key: runner about $1.57 of $1.70, Karen about $0.07 of $0.30.
+- **Cost per ticket after slice 7:** about 10 cents expected (low 5, high about 47): 2 checklists $0.001, reviewer 1 to 4 rounds (2 per try, 2 tries) $0.06 to $0.22 (high $0.46), UAT $0.002, Karen as today.
+- **Azure:** 2 extra copies per release and the 13-minute watch, about $0.03 per release at 0.5 vCPU and 1 GiB, expected to stay inside the monthly free grant; metric reads are free at this volume.
+- **GitHub:** runner minutes (mutation, coverage, the 13-minute watch) are free only while the repo is public.
+- **Build:** $0 in money, on the owner's Claude Code subscription (the one these sessions run on); about 30M tokens for the three slices left, mostly cache reads.
+- **Budget and enforcement:**
+  - Two OpenRouter keys: the runner's (`.env` `OPENROUTER_API_KEY`: trials on the PC, the coder and the reviewer) and `KAREN_OPENROUTER_KEY` (the GitHub jobs: checklists, Karen, UAT).
+  - The owner tops up and sets each key's credit limit: runner $1.70, Karen $0.30. After setting each, I read the key's `limit_remaining`, since a limit may count usage already on the key, and raise it with the owner if it is short.
+  - Spend is checked after every trial batch against the slice budget; at a slice budget I stop and ask.
+
+## FinOps review (2026-12-23, finops-review)
 Verdict: CHANGES_NEEDED
-Estimate (low / expected / high): lines 2,500/3,100/4,000 (code 1,200/1,550/2,000; tests 1,300/1,550/2,000); tokens (OpenRouter trials) 3.3M/11M/31M, plus build on the subscription about 20M/40M/70M; cost $0.59/$3.85/$11.70 (trials only; build $0 only once the subscription is named)
-Budget: $1.00 on trials (and about $0.95 left on the key). Expected is about 4x the cap, high about 12x; even the low case leaves no headroom
-Prices: qwen/qwen4-35b-a3b $0.02/$0.15; deepseek/deepseek-v4.1-flash-1017 $0.098/$0.294 (cache read $0.0029); deepseek/deepseek-v4-pro $0.881/$1.508 (cache read $0.20), per 1M in/out (https://openrouter.ai/api/v1/models, checked 2026-12-20; the plan's prices match). Azure Container Apps East US consumption: $0.000024 per active vCPU-second, $0.000003 per GiB-second (https://prices.azure.com/api/retail/prices, checked 2026-12-20)
-Basis: Karen measured at about $0.002 per agentic inspection on Qwen (plan 2026-12-14), so about 60k to 100k tokens per agentic run. Per run, expected (in/out): Karen 80k/5k = $0.0024; checklist 20k/2k = $0.021; UAT 80k/4k = $0.009; reviewer on V4 Pro 70k/5k = $0.069; live coder 400k/20k = $0.045. Runs per pass: Karen 18 before the merge (9 changes x 2) + 10 after it (5 seen from outside x 2) + 4 in the live ticket; one checklist per Karen run; UAT 10 + 1 live; reviewer 18 + 3 live; coder 1. Passes: low 1 (checklists reused, reviewer 9 runs), expected 1.5, high 2 with the high token counts.
+Estimate (low / expected / high): lines 2,550/2,760/3,600 (code 1,300/1,410/1,800; tests 1,250/1,350/1,800; merged so far about 710 code and 704 tests in PRs #47, #48, #49, #51, #52); tokens (OpenRouter trials) 5M/10M/20M, plus build on the subscription about 20M/30M/50M; cost $0.55/$0.94/$2.02 (trials only; $1.86 high if the slice 7 guard holds at $0.10 a reviewer run)
+Budget: $2.00 on trials, split runner key $1.70 and Karen key $0.30. Total high $2.02 is just over the cap, or $1.86 with the guard. The runner key's high is $1.79 to $1.95 against its $1.70 limit. The Karen key's high is about $0.07 against $0.30, so the headroom sits on the key that doesn't need it
+Prices: deepseek/deepseek-v4.1-flash-1214 $0.019/$0.13; deepseek/deepseek-v4-pro-0813 $0.66/$1.98 (cache read $0.022); deepseek/deepseek-v4.1-flash-1017 $0.098/$0.294; qwen/qwen4-35b-a3b $0.02/$0.15; all per 1M tokens in/out (https://openrouter.ai/api/v1/models, checked 2026-12-23; the plan's prices match). Azure Container Apps East US: $0.000024 per active vCPU-second, $0.000003 per GiB-second (https://prices.azure.com/api/retail/prices, checked 2026-12-23); 2 copies x 15 min at 0.5 vCPU and 1 GiB = $0.027 per release, as the plan says
+Checked and holding: per-run costs (Karen $0.0024, checklist $0.0006, UAT $0.002, reviewer $0.056, high $0.115, coder $0.045); one pass per slice ($0.071, $0.106, $0.617); slices 4 and 5 rows and the plan's total $0.53/$0.92/$1.79 as the plan counts runs; pinned ids in the plan and the spec; both keys named, with `limit_remaining` read after each limit is set; lines (merged slices came in at or under estimate; left 660 code and 650 tests is believable); build on the named subscription
 Issues:
-1. The trial cost of $0.60 to $1.00 has no workings and leaves out reruns after prompt tuning, failed runs (1 in 16 crashed at the host before) and slice 5's live ticket, which also pays for the coder, reviewer, checklists, Karen and UAT. Recomputed: $0.59/$3.85/$11.70. -> Add a table per slice of runs x passes x tokens x price, and set the cap to the high case of the scope you keep, or cut runs (see Cheaper path).
-2. The reviewer on V4 Pro is priced at 5 cents a round, which means about 50k tokens. An agentic run costs about 60k to 150k tokens (Karen's measured runs), so $0.03/$0.07/$0.15 a round. Slice 7's trial (18 to 23 runs) alone is $0.70 to $3.40, more than the whole $1.00 cap. Per ticket: $0.05/$0.19/$0.53, not 10 to 15 cents. -> Measure one V4 Pro reviewer run (OpenRouter activity: tokens and cache hits) before slice 7, then restate the per-ticket cost and slice 7's budget.
-3. The UAT tester is assumed at 30k tokens (0.5 cents). It is an agentic run like Karen's on the running app: about 80k tokens, about 0.9 cents. Small in dollars, but the assumption is unstated. -> State the tokens per run and the turn cap.
-4. The checklist writer is assumed at 20k tokens in. The notes-api documents are about 1.5 KB (about 400 tokens), so input is mostly Goose's own prompt, while V4 Pro's output may include reasoning tokens, which the plan doesn't mention. -> State the prompt size and whether reasoning tokens are billed and counted.
-5. Lines are too low for slices 2 and 5. Counted by component, slice 2 (coverage plus lcov parsing, the audit, report, quality_job on runner and GitHub, changed_lines, Dockerfile, karen.yml job, runner feedback, gate command) is about 400 lines of code, not 250, and slice 5 (contract, UAT plus its recipe, four copies, karen_check, deploy.yml, a UAT role in score.py) is about 370, not 250. Similar merged black-factory PRs: #5 merge rules 528 non-test lines, #35 azure-stage 600, #38 257. Not counted at all: the lint PR (`[lints]`, `deny.toml`, any Rust fixes), the recipes, workflow YAML, trial harness changes (`score.py`, `changes.py`) and README. -> Add them; restate as about 1,550 code (high 2,000) and tests to match.
-6. "$0 to build (subscription)" doesn't say which subscription, and gives no build token estimate (about 40M expected over 7 slices and the lint PR, mostly cache reads). -> Name the subscription that covers the Claude Code build, and its rate-limit headroom.
-7. "Stop and ask at $1.00" has nothing that enforces it, and the balance is checked only once per slice. -> After the top-up, set an OpenRouter credit limit on the key equal to the cap; give each of slices 4, 5 and 7 its own budget; check spend after every trial batch, not only before the slice; state the per-run cap (max_turns 60 for Karen and the trials, the app setting for the reviewer).
-8. The Azure cost is missing: 2 extra copies per release plus the 10-minute window. At 0.5 vCPU and 1 GiB (Container Apps' default size; setup gives no size) x 2 copies x 15 minutes, that is about $0.03 per release before the monthly free grant, plus metric reads. -> State it, and say that it is expected to fall within the free grant.
-9. The plan assumes GitHub Actions minutes are free (mutation and coverage on every PR), which holds only while the repo is public. The spec says so; the plan doesn't. -> State it next to the 15-minute watch item.
-Cheaper path: (a) in the trials, write 4 checklists per scope and rotate them across the changes, not one per Karen run: about -$1.00 of $3.85 expected (about 27%), and it still measures variance. (b) Reviewer trial: 1 run per change first and a second only if the first passes, with the 5-run format check folded into those runs: about -$0.90 (about 24%). Together about $1.90 expected, still over $1.00, so the cap must rise too. (c) Owner's call: the checklist writer on deepseek-v4.1-flash-1017 (still another family than Karen) cuts checklist cost about 90%.
+1. Slice 7's live round is priced as 1 coder run and 1 reviewer run. The runner's loop (`runner/work.py`: `_REVIEW_ROUNDS = 2`, `_KAREN_TRIES = 2`, one more coder run when the checks fail) runs 1 to 2 reviewer runs and 1 to 4 coder runs per try, and a V4 Pro reviewer that finds something uses the second round. A plausible high for one try (2 reviewer runs, 3 coder runs, 1.5x tokens) is $0.45, not $0.20. Slice 7's high becomes $1.48 ($1.32 with the guard), its runner part $1.30 to $1.46 against a $1.10 slice budget, and the runner key's high $1.79 to $1.95 against its $1.70 limit. The key limit would stop slice 7 partway through its live ticket. The guard's $0.10 also assumes 1 live reviewer run and 1 coder run. -> (a) Count the live round as 2 reviewer runs and 3 coder runs. (b) Set the guard to (slice budget - live coder high - checklists and Karen) / reviewer runs = (1.10 - 0.20 - 0.02) / 11, about $0.08 a run. Slice 7's runner high is then $1.08, the runner key's high $1.57 (8% headroom) and the total high about $1.64 (18% headroom). (c) Before the live ticket, read the runner key's `limit_remaining`; if it is under $0.45, stop and ask. Or (owner's call) move $0.15 of limit from the Karen key to the runner key: runner $1.85, Karen $0.15.
+2. Minor: "the app's `max_turns` for coder and reviewer" is wrong for the reviewer. Its cap is fixed at `_REVIEWER_TURNS = 60` (`runner/work.py`); the coder's is `max_turns = 80` in `apps/notes-api/factory.toml`. -> Fix the sentence.
+3. Minor: the cost per ticket counts the reviewer at "1 to 3 rounds". The loop allows up to 4 reviewer runs per ticket (2 per try, 2 tries), and a second try repeats the checklists and UAT. -> Say "1 to 4 runs", with the high at about $0.47.
+4. Minor, carried over: the slices table (the "About" column) still says 250 for slice 5, against about 370 in "Lines". -> Change it to 370.
+Cheaper path: none found. The 0813 snapshot's cache-read price ($0.022, 30x under its input price) lowers agentic reviewer runs on its own, and the plan's figures leave it out, which is conservative. Cutting reviewer trial runs below 9 weakens the "at least as good as Qwen" check.
