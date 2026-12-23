@@ -300,6 +300,13 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - A mutant that makes the tests hang counts as noticed.
   - Report-only results are printed in the `quality` job's log; they are not yet given to the coder or posted on the PR (Karen reads them from slice 4).
 
+- **Slice 6:** in review (PR #52), done before slices 4, 5 and 7 because it needs no credit. Proved first: the `Requests` metric splits by `revisionName` and `statusCodeCategory`, the category is `5xx`, and requests show up about 100 s late (6 of 7 probe requests counted). Deviations:
+  - The watch reads for 3 minutes past the 10-minute window, because counts arrive late; the switch job may run 30 minutes.
+  - If the counts cannot be read, traffic moves back: a version that cannot be watched does not keep the traffic.
+  - Setup now updates an older deploy role (`role_current`, `write_role`) instead of only creating one; the owner reruns setup once.
+  - `watch_errors` takes a small `ErrorCounts` protocol and an injectable `sleep`, for tests.
+  - Still to do: the drill from the PC (a version that answers 500 after the switch is moved back), after setup is rerun.
+
 ### Slice 4: checklist and Karen on the list
 - **Verify:**
   - tests: `decide` says no when an id is missing, when a K item is not proven, when a blocking station failed
