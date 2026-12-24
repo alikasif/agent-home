@@ -319,6 +319,20 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - Setup now updates an older deploy role (`role_current`, `write_role`) instead of only creating one; the owner reruns setup once.
   - `watch_errors` takes a small `ErrorCounts` protocol and an injectable `sleep`, for tests.
   - Still to do: the drill from the PC (a version that answers 500 after the switch is moved back), after setup is rerun.
+- **Slice 4:** PR #54 open, all checks pass; waits for the owner's review. Repo variable `CHECKLIST_MODEL` set to `deepseek/deepseek-v4.1-flash-1214:floor` (2026-12-24). Diff: src +428/-66, tests +525/-121 (the trial included). Trials with Karen on `qwen/qwen4-35b-a3b:floor`:
+  - Before the merge: 16 of 18 right; both wrong answers were no to good changes. Karen's own items failed on a conflict between `design.md` ("Errors are JSON objects") and the spec (a malformed body gets the framework's plain-text answer). After the fix, 13 of 13 right; the rerun was stopped by low memory on the PC with 5 runs left.
+  - After the merge: 9 of 10 twice, then 10 of 10. The writer listed the port (no request reaches it), and Karen once filled the app before checking the empty list; one line in each recipe fixed them.
+  - Checklists: 16 lists of 16 to 32 items, no quote not in the documents. Two lists of the same documents share only 5 to 14 of their quotes.
+  - Spend: about $0.22 of the slice's $0.25 (the shared key has $0.22 left).
+  - The first-run provider check on OpenRouter's activity page is the owner's; the cost per run matched the cheap providers.
+- Slice 4 deviations:
+  - The after-merge writer gets the built endpoints from `openapi.json` (`listed_endpoints`); otherwise it lists spec endpoints not built yet.
+  - The `quality` job's results reach Karen as a job output; `human-review` now also needs `quality`.
+  - Writer timeout 300 s; Karen job timeouts 85 min (before the merge) and 70 min (after).
+  - New module `commands/models.py` for the two model arguments; an empty model fails the job.
+  - Goose still offers the writer `load_skill` (it always does); the writer has no tool of its own.
+  - Trial fixes: the trial's good app keeps the clean shutdown from PR #48; `score.py` prints UTF-8.
+  - The `design.md` fix is its own PR (#55), as the rules require for approved documents.
 
 ### Slice 4: checklist and Karen on the list
 - **Verify:**
