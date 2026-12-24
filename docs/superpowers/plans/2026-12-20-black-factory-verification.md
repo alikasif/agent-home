@@ -333,6 +333,19 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - Goose still offers the writer `load_skill` (it always does); the writer has no tool of its own.
   - Trial fixes: the trial's good app keeps the clean shutdown from PR #48; `score.py` prints UTF-8.
   - The `design.md` fix is its own PR (#55), as the rules require for approved documents.
+- **Slice 5 (minimal):** PR #58 open; with it, #56 (stricter `openapi.json`) and #57 (notes-api refuses a list as a note), to merge first. Diff: src and workflow +304/-33, tests +571/-83 (the trial included). `UAT_MODEL` set in `.env` and on GitHub to `deepseek/deepseek-v4.1-flash-1017:floor`.
+  - Contract trial (free): the good app passes 3 of 3; caught empty text, white-space text, wrong status; missed "newest first" (order cannot be said in `openapi.json`).
+  - UAT, first run alone on the good app: 12 flows working, 6 surprises, $0.0008.
+  - After the merge, testers then Karen, 5 changes: 4 of 5 right. Karen and the UAT tester were right on all 5; the miss was the contract tester failing the good app on a real mismatch it found by fuzzing: serde read `["milk"]` as a note. Fixed in #57 and in the trial app; the contract trial was then rerun (above). The paid batch was not rerun: spend so far plus its high would pass the $0.10 cap.
+  - Spend: $0.031 of the slice's $0.10 (the shared key has $0.19 left).
+- Slice 5 deviations:
+  - `try_as_user` instead of the plan's `test_as_user`: pytest would collect a function whose name starts with `test`.
+  - `run_contract(app: AppClient, openapi: str)`: it takes the copy and the file's text; `AppClient` exposes `url` and `login` for it.
+  - `judge_running` takes `Copies` (Karen's tries, contract, uat) and the UAT model; the UAT model is its own argument (`add_uat_model_argument`), since only the job after a merge has a UAT tester.
+  - Schemathesis fuzzes until `--max-time`, so a run takes the whole limit: cut from 5 to 2 minutes (about 15,000 requests).
+  - The trial's good `openapi.json` is strict as well; `karen-running` runs each change once with three containers.
+  - One UAT try per release (no retry); a crash is a failed tester.
+  - Five leftover trial containers from runs killed for low memory were removed; they broke two Goose tests.
 
 ### Slice 4: checklist and Karen on the list
 - **Verify:**
