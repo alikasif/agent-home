@@ -346,6 +346,7 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
   - The trial's good `openapi.json` is strict as well; `karen-running` runs each change once with three containers.
   - One UAT try per release (no retry); a crash is a failed tester.
   - Five leftover trial containers from runs killed for low memory were removed; they broke two Goose tests.
+  - Bug from slice 3, found by #56 and #57: with nothing to mutate, cargo-mutants writes no lists, and the station counted each missing list's error line as a mutant (one phantom "missed"). Fixed in #59, to merge before #56 and #57 (re-run their `quality`).
 
 ### Slice 4: checklist and Karen on the list
 - **Verify:**
