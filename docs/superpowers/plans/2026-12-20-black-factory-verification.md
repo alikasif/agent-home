@@ -357,7 +357,7 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
     - `agents/uat.py` + `recipes/uat.yaml` (10-minute timeout): `test_as_user(brief, call_app, model, max_turns, key) -> UatReport` (flows works/broken, evidence); a broken flow fails a blocking `StationResult`
     - two more copies in `stage` (`-contract`, `-uat`); `deploy` passes them between jobs and `tidy` turns them off
     - `judge_running` runs contract, UAT and the checklist writer in parallel, then Karen; the testers' text given to Karen is capped at about 3k tokens (failures and broken flows in full, one line for each passing flow); their results go to `decide`
-    - repo variable `UAT_MODEL` = `deepseek/deepseek-v4.1-flash-1214:floor`, set before the merge
+    - repo variable `UAT_MODEL` = `deepseek/deepseek-v4.1-flash-1017:floor` (owner, 2026-12-24: "use .env"; the coder's model, not 1214), set 2026-12-24. Its first UAT run, on the good app, cost $0.0008
     - trials on the PC: contract on the good app and each planted mistake (free); UAT 6 runs (the first alone); Karen after the merge with both reports, 5 runs: `score.py` gets a count argument so the batch is exactly 5, checked before it starts
   - Deferred, not dropped: the live ticket (the shared key has $0.22, below the $0.50 guard) and the Karen-tries setting (needed before any live ticket)
   - Time inside the one-hour login: contract (5 min), UAT (10 min) and the checklist writer (2 × 5 min) in parallel, then Karen 2 × 20 min (unchanged): about 50 min plus about 5 min of setup. The job timeout stays 70 min
