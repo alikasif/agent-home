@@ -357,12 +357,12 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
     - `agents/uat.py` + `recipes/uat.yaml` (10-minute timeout): `test_as_user(brief, call_app, model, max_turns, key) -> UatReport` (flows works/broken, evidence); a broken flow fails a blocking `StationResult`
     - two more copies in `stage` (`-contract`, `-uat`); `deploy` passes them between jobs and `tidy` turns them off
     - `judge_running` runs contract, UAT and the checklist writer in parallel, then Karen; the testers' text given to Karen is capped at about 3k tokens (failures and broken flows in full, one line for each passing flow); their results go to `decide`
-    - repo variable `UAT_MODEL` = `deepseek/deepseek-v4.1-flash-1017:floor` (owner, 2026-12-24: "use .env"; the coder's model, not 1214), set 2026-12-24. Its first UAT run, on the good app, cost $0.0008
+    - `UAT_MODEL` = `deepseek/deepseek-v4.1-flash-1017:floor` in both `.env` (PC trials) and the repo variable (GitHub release), both set 2026-12-24 (owner: "use .env"; the coder's model, not 1214). Its first UAT run, on the good app, cost $0.0008
     - trials on the PC: contract on the good app and each planted mistake (free); UAT 6 runs (the first alone); Karen after the merge with both reports, 5 runs: `score.py` gets a count argument so the batch is exactly 5, checked before it starts
   - Deferred, not dropped: the live ticket (the shared key has $0.22, below the $0.50 guard) and the Karen-tries setting (needed before any live ticket)
   - Time inside the one-hour login: contract (5 min), UAT (10 min) and the checklist writer (2 × 5 min) in parallel, then Karen 2 × 20 min (unchanged): about 50 min plus about 5 min of setup. The job timeout stays 70 min
   - Size: about 350 code and 400 test lines expected, 450 / 550 high (slice 4 came in at 1.7x its estimate)
-  - Cost, slice budget $0.10 on the shared key ($0.22 left): UAT 6 × $0.002, Karen 5 × $0.0034 (slice 4's measured rate), 5 checklists × $0.0006, the openapi release $0.003; with reruns as in slice 4: $0.04 low, $0.06 expected, $0.15 high
+  - Cost, slice budget $0.10 on the shared key ($0.22 left): UAT 6 × $0.0036 (high $0.007, 1017's price), Karen 5 × $0.0034 (slice 4's measured rate), 5 checklists × $0.0006, the openapi release $0.003; with reruns as in slice 4: $0.04 low, $0.06 expected, $0.15 high
   - Hard stop: read the key's usage before the first trial and after each batch (UAT first, then Karen, only after the UAT recipe is settled). Read it once more before the openapi PR merges, so its release counts. Start a batch only if spend so far plus that batch's high stays at or under $0.10; stop and ask once spend since the start reaches $0.08. No batch is rerun without asking. The first UAT run is a measured stop: over $0.005, stop and ask before the other 5
 
 ### Slice 6: watch window
@@ -382,7 +382,8 @@ The lint set in `apps/notes-api/Cargo.toml` and its `deny.toml` are app files: t
 Revised 2026-12-23 after four FinOps reviews and the owner's decisions: cap $2.00, the cheaper paths, slice 7 in one pass, the UAT trial in 6 runs, providers pinned, V4 Pro trials off-peak.
 
 - **Models and providers** (OpenRouter, per 1M tokens in / out, checked 2026-12-23 13:18 UTC):
-  - checklist writer and UAT tester: `deepseek/deepseek-v4.1-flash-1214:floor`. `:floor` sends each request to the cheapest provider, today Relace at $0.02 / $0.10 (quantization not stated). The model's listed price is $0.15 / $0.60; providers range up to $0.90 / $3.65.
+  - UAT tester (2026-12-24): `deepseek/deepseek-v4.1-flash-1017:floor`, cheapest today Relace $0.02 / $0.50 (Wafer next); the first-run provider check compares against that. Ceiling without the owner's yes: about $0.086.
+  - checklist writer: `deepseek/deepseek-v4.1-flash-1214:floor`. `:floor` sends each request to the cheapest provider, today Relace at $0.02 / $0.10 (quantization not stated). The model's listed price is $0.15 / $0.60; providers range up to $0.90 / $3.65.
   - reviewer: `deepseek/deepseek-v4-pro-0813` on DeepSeek's own endpoint, $0.66 / $1.98 (cache read $0.022); $1.32 / $3.96 on weekdays 01:00-04:00 and 06:00-10:00 UTC. Pinned by sending OpenRouter's provider order (`deepseek`, no fallbacks) with the reviewer's requests: a small code change in slice 7, proved first.
   - coder, unchanged: `deepseek/deepseek-v4.1-flash-1017`, $0.098 / $0.294 (DeepInfra).
   - Karen: `qwen/qwen4-35b-a3b:floor`, $0.02 / $0.15 at the cheapest provider (today Venice, fp8). Her requests carry tools, so without `:floor` OpenRouter orders providers by tool-use quality, and half of them charge $0.06 / $0.36. The owner sets the repo variable `KAREN_MODEL` to this id; the PC trials take the same id. Slice 4's trials measure Karen on this provider.
@@ -418,30 +419,19 @@ Revised 2026-12-23 after four FinOps reviews and the owner's decisions: cap $2.0
 
 ## FinOps review (2026-12-24, finops-review)
 Verdict: APPROVED
-Scope: slice 5 "Minimal version" only, round 2, against a $0.10 cap. Round 1 (CHANGES_NEEDED, issues 1-7) is in git history. The full-plan review of 2026-12-23 (APPROVED) is at b32c140.
-Estimate (low / expected / high): lines 500/750/1,000 (code 250/350/450, tests 250/400/550); tokens (OpenRouter) 1.5M/2.6M/6.3M, plus the build on the subscription; cost $0.04/$0.06/$0.15 with reruns. Without the owner's yes, the most that can be spent is about $0.08.
-Budget: $0.10 for this slice, on the one shared key ($0.22 left). The high case of $0.15 is over the cap, but it needs reruns, and every rerun needs the owner's yes. Without asking, the plan allows one pass: UAT 6, Karen 5, checklists 5 and the openapi PR's release. At high tokens that is about $0.08, under the cap. Approved on that ceiling and on issue 1's condition.
-Prices: per 1M tokens in/out, the cheapest endpoint that `:floor` picks (https://openrouter.ai/api/v1/models/<id>/endpoints, checked 2026-12-24 10:02 UTC): deepseek/deepseek-v4.1-flash-1214 $0.02/$0.10 (PrimaLabs mxfp4, Relace); next $0.034/$0.46 (Inferact). qwen/qwen4-35b-a3b $0.02/$0.15 (Venice fp8, tools); next $0.024/$0.144 (Darkbloom int4). Both are unchanged since round 1 (09:58 UTC).
-Round 1 issues: all 7 are addressed in the "Minimal version" and the slice-5 row: estimate restated, a $0.08 stop and no rerun without asking, the openapi release counted and merged first, tester text capped at 3k, the first UAT run a measured stop, the parallel timeline, the size restated.
+Scope: slice 5 "Minimal version" only, round 3: does the UAT model change (`deepseek/deepseek-v4.1-flash-1214:floor` -> `deepseek/deepseek-v4.1-flash-1017:floor`, owner) move the verdict? It does not. Round 2 (APPROVED, issues 1-7) and round 1 are in git history.
+Estimate (low / expected / high): lines 500/750/1,000 (unchanged); tokens (OpenRouter) 1.5M/2.6M/6.3M (unchanged: same runs, same token counts); cost $0.03/$0.06/$0.19 with reruns. Without the owner's yes, the most that can be spent is about $0.086 (was $0.08).
+Budget: $0.10 for this slice, on the one shared key; spent so far $0.0008 (the first UAT run). The ceiling without asking, $0.086, stays under the cap; the high case with reruns ($0.19) needs the owner's yes for every rerun, as before. The rule "start a batch only if spend so far plus that batch's high stays at or under $0.10" still holds at each step (before the Karen batch, worst case about $0.047 spent + $0.040 batch high = $0.087).
+Prices: per 1M tokens in/out, cheapest endpoints (https://openrouter.ai/api/v1/models/<id>/endpoints, checked 2026-12-24 10:43 UTC): deepseek/deepseek-v4.1-flash-1017 $0.02/$0.50 (Relace), next $0.04/$0.30 (Wafer mxfp4), $0.045/$0.25 (Ambient fp4); deepseek/deepseek-v4.1-flash-1214 $0.02/$0.10 (PrimaLabs mxfp4, Relace), unchanged; qwen/qwen4-35b-a3b $0.02/$0.15 (Venice fp8), unchanged.
 How I got the numbers:
-- Karen's 3k of tester text sits in her prompt and is resent each turn. At about 20 turns that is 60k more input. Slice 4's measured $0.0034 a run implies about 130k in and 5k out, so here about 190k in = $0.0046 a run; at high (1.5x) $0.007.
-- Low: the planned runs. UAT 6 x $0.002, Karen 5 x $0.0034, checklists 5 x $0.0006, release $0.004. Total $0.04.
-- Expected: 1.5x the runs. UAT 9 x $0.002, Karen 7.5 x $0.0046, checklists 7.5 x $0.0006, release $0.004. Total $0.06, against the plan's $0.05.
-- High, with reruns: slice 4's 2.2x the runs. UAT 13 x 150k/8k ($0.049), Karen 11 x $0.007 ($0.077), checklists 11 x 30k/3k ($0.010), release $0.011. Total $0.15.
-- Ceiling without asking: UAT 6 x $0.005 (the first-run stop's threshold) $0.030, Karen 5 x $0.007 $0.035, checklists 5 x $0.0009 $0.0045, release $0.011. Total about $0.08.
-- The openapi release on GitHub is one checklist plus one Karen run, $0.004. At high it is $0.011: `checklist_for` retries the writer, and `judge_running` (`deploy/karen_check.py`) moves to the second copy if Karen crashes. The plan's $0.003 (high $0.005) is low but does not move the verdict.
-- The trial harness gives one Karen try a run, with no retry (`tests/trial/score.py` `judge_running`). Each trial writes at most 4 checklists (`_CHECKLISTS = 4`).
-Issues (none block; fix them in the plan before the build, no re-review needed):
-1. The trial harness runs each chosen change twice (`chosen = [...] * 2` in `tests/trial/score.py`). Run with no filter, `karen-running` is 10 runs, not 5, and the ceiling rises to about $0.115, over the cap. -> State how the 5 Karen runs are picked (for example, a filter giving 2 or 3 changes, or a count argument), and check the count before the batch starts.
-2. Usage is read only after each batch, so the $0.08 stop cannot fire mid-batch. Round 1's "two runs in flight, about $0.01" assumed a read after each run and does not apply. -> Add: "start a batch only if spend so far plus that batch's high stays at or under $0.10".
-3. The openapi PR merges before the first trial. Its release spend therefore falls before the "before the first trial" read, outside "spend since the start". -> Read the key's usage before that PR merges, or add the release's billed cost to the count.
-4. The first UAT run's $0.005 stop works only if that run goes alone. With `_AT_ONCE = 2`, one read covers two runs. -> Run the first UAT run on its own, or apply $0.01 to the pair.
-5. Issue 6 is only half fixed. "UAT (10 min)" is a guess, not a limit. Contract has `--max-time 300` and the writer 300 s, but UAT has only its 60-turn cap. A slow UAT pushes Karen's second try past the 70-minute job or the one-hour login, after its runs are paid for. -> Give the UAT run a 10-minute timeout, like the writer's.
-6. Expected and high are a little low: $0.05 / $0.11 against $0.06 / $0.15, because Karen's tester text is resent each turn and the release is at its high. -> Restate the numbers, or note that the ceiling is the enforced number.
-7. Other figures went stale when the slice-5 row changed. These do not change slice 5's spend:
-   - The Total row should now be $0.61 / $0.93 / $1.61, with budgets of $1.66 (runner) and $0.05 (Karen), not $0.66 / $1.08 / $1.89, $1.96 and $0.10.
-   - "Lines" still gives slice 5 as 380 + 310 "with the tries setting".
-   - The fifth slice-7 guard still says slice 5 adds the tries setting.
-   - The "After the approval" note says the owner tops up before slice 5; the minimal version runs on the $0.22 left.
-   -> Fix them, or mark them as superseded by the minimal version.
-Cheaper path: none found over 20% without hurting the goal. Running the Karen batch only after the UAT recipe is settled is already in the plan.
+- UAT run on 1017 at Relace: 80k/4k = $0.0036 (the plan's $0.002 was 1214's price); high 150k/8k = $0.007. Output costs 5x 1214's, so long answers cost more. At Wafer or Ambient (if Relace is busy) about the same: 150k/8k = $0.008 / $0.009.
+- Measured: the first run cost $0.0008, under the $0.005 stop, so the batch may go on. A short first run may understate later ones, so the high stays token-based.
+- Low: UAT 6 x $0.0008, Karen 5 x $0.0034, checklists 5 x $0.0006, release $0.004 = $0.03.
+- Expected: UAT 9 x $0.002 (between measured and 80k/4k), Karen 7.5 x $0.0046, checklists 7.5 x $0.0006, release $0.004 = $0.06, unchanged.
+- High, with reruns: UAT 13 x $0.007 ($0.091, was $0.049), Karen 11 x $0.007 ($0.077), checklists $0.010, release $0.011 = $0.19 (was $0.15).
+- Ceiling without asking: spent $0.0008 + UAT 5 x $0.007 ($0.035, was 6 x $0.005) + Karen 5 x $0.007 ($0.035) + checklists $0.0045 + release $0.011 = $0.086.
+Issues (none block; fix them in the plan before the next batch, no re-review needed):
+1. The slice-5 cost line still prices UAT at $0.002 a run (1214's price). On 1017 it is $0.0036 expected, $0.007 high. -> Restate: UAT 6 x $0.0036; ceiling about $0.086.
+2. "Models and providers" still names 1214 for the UAT tester, and the first-run provider stop compares against "the cheapest provider's price". -> Name 1017:floor for the UAT tester, with Relace $0.02/$0.50 as the price the activity page is checked against (Wafer $0.04/$0.30 also acceptable as `:floor`'s next pick).
+3. Where the id lives: the owner set `UAT_MODEL` in `.env` ("use .env"); the plan line says repo variable. The PC trials read `.env`, the GitHub release reads the repo variable. -> State that both hold `deepseek/deepseek-v4.1-flash-1017:floor`, or which one is still to set.
+Cheaper path: none found over 20%. Going back to 1214:floor saves about $0.0016 a UAT run at 80k/4k, about $0.008 over the 5 runs left (about 13% of the expected); the owner chose 1017.
